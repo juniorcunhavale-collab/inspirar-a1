@@ -40,12 +40,14 @@ function loginView(){
  <input id="e" type="email" placeholder="E-mail" autocomplete="email">
  <input id="p" type="password" placeholder="Senha (mín. 6 caracteres)" autocomplete="current-password">
  <button id="li">Entrar</button>${t?'':'<button class="sec" id="su">Criar minha conta</button>'}
+ <button class="sec" id="fp">Esqueci / definir minha senha</button>
  <div id="msg" class="msg"></div>
  ${t?'':'<p class="small">Suas gravações ficam guardadas com segurança e só você e o seu professor têm acesso. Ao criar a conta, você concorda que o professor ouça seus áudios para corrigir e acompanhar seu aprendizado.</p>'}</div>`;
  $('#ms').onclick=()=>{mode='student';loginView()};$('#mt').onclick=()=>{mode='teacher';loginView()};
  $('#li').onclick=async()=>{msg('Entrando…');const{error}=await sb.auth.signInWithPassword({email:$('#e').value.trim(),password:$('#p').value});if(error)return msg('E-mail ou senha incorretos.','err');
   if(t){const{data:{user:u}}=await sb.auth.getUser();const{data:pr}=await sb.from('profiles').select('role').eq('id',u.id).single();if(!pr||pr.role!=='teacher'){await sb.auth.signOut();return msg('Esta conta não é de professor.','err')}}
   start()};
+ $('#fp').onclick=async()=>{const e=$('#e').value.trim();if(!e)return msg('Escreva seu e-mail acima e toque de novo.','err');msg('Enviando…');const{error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});msg(error?error.message:'Enviei um link para o seu e-mail. Abra e escolha a senha.',error?'err':'ok')};
  if(!t)$('#su').onclick=async()=>{
   const name=$('#n').value.trim();if(!name)return msg('Escreva seu nome.','err');
   msg('Criando…');
@@ -54,7 +56,14 @@ function loginView(){
   if(!data.session)msg('Conta criada! Confirme pelo link enviado ao seu e-mail e depois entre.','ok');else start()};
 }
 
+function newPassView(){
+ app.innerHTML=`<div class="card"><h2>Escolha sua senha</h2><input id="np" type="password" placeholder="Nova senha (mín. 6 caracteres)" autocomplete="new-password"><button id="sp">Salvar senha</button><div id="msg" class="msg"></div></div>`;
+ $('#sp').onclick=async()=>{const{error}=await sb.auth.updateUser({password:$('#np').value});if(error)return msg(error.message,'err');msg('Senha salva!','ok');setTimeout(start,800)};
+}
+let recovering=false;
+sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){recovering=true;newPassView()}});
 async function start(){
+ if(recovering)return;
  const{data:{session}}=await sb.auth.getSession();
  if(!session){$('#out').style.display='none';return loginView()}
  user=session.user;
