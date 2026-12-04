@@ -38,7 +38,7 @@ function loginView(){
  <input id="p" type="password" placeholder="Senha (mín. 6 caracteres)" autocomplete="current-password">
  <button id="li">Entrar</button><button class="sec" id="su">Criar minha conta</button>
  <div id="msg" class="msg"></div>
- <p class="small">Suas gravações ficam guardadas com segurança e só você e a sua professora têm acesso. Ao criar a conta, você concorda que a professora ouça seus áudios para corrigir e acompanhar seu aprendizado.</p></div>`;
+ <p class="small">Suas gravações ficam guardadas com segurança e só você e o seu professor têm acesso. Ao criar a conta, você concorda que o professor ouça seus áudios para corrigir e acompanhar seu aprendizado.</p></div>`;
  $('#li').onclick=async()=>{msg('Entrando…');const{error}=await sb.auth.signInWithPassword({email:$('#e').value.trim(),password:$('#p').value});if(error)msg('E-mail ou senha incorretos.','err');else start()};
  $('#su').onclick=async()=>{
   const name=$('#n').value.trim();if(!name)return msg('Escreva seu nome.','err');
@@ -95,16 +95,16 @@ function studentView(){
   r=await sb.from('recordings').insert({student_id:user.id,lesson:l,audio_ref:l,file_path:path,duration_sec:Math.round((Date.now()-t0)/1000)});
   $('#up').disabled=false;
   if(r.error)return msg('Erro ao registrar: '+r.error.message,'err');
-  msg('Enviado! Sua professora vai ouvir. 🎉','ok');$('#act').style.display='none';blob=null;loadMine()};
+  msg('Enviado! Seu professor vai ouvir. 🎉','ok');$('#act').style.display='none';blob=null;loadMine()};
  loadMine();
 }
 async function loadMine(){
  const{data}=await sb.from('recordings').select('*').eq('student_id',user.id).order('created_at',{ascending:false});
- $('#mine').innerHTML=(data&&data.length)?data.map(r=>`<div class="item"><span class="tag">${esc(r.lesson)}</span> <span class="small">${fmt(r.created_at)}</span> ${r.listened?'✅ ouvida':'⏳ aguardando'}${r.teacher_note?`<div class="small"><b>Professora:</b> ${esc(r.teacher_note)}</div>`:''}</div>`).join(''):'<p class="small">Nenhuma ainda.</p>';
+ $('#mine').innerHTML=(data&&data.length)?data.map(r=>`<div class="item"><span class="tag">${esc(r.lesson)}</span> <span class="small">${fmt(r.created_at)}</span> ${r.listened?'✅ ouvida':'⏳ aguardando'}${r.teacher_note?`<div class="small"><b>Professor:</b> ${esc(r.teacher_note)}</div>`:''}</div>`).join(''):'<p class="small">Nenhuma ainda.</p>';
 }
 
 async function teacherView(){
- app.innerHTML=`<div class="card"><h2>Painel da professora</h2><div class="row"><button class="sec" id="f1">Só não ouvidas</button><button class="sec" id="f2">Todas</button></div><div id="msg" class="msg"></div><div id="list">…</div></div>`;
+ app.innerHTML=`<div class="card"><h2>Painel do professor</h2><div class="row"><button class="sec" id="f1">Só não ouvidas</button><button class="sec" id="f2">Todas</button></div><div id="msg" class="msg"></div><div id="list">…</div></div>`;
  let only=true;$('#f1').onclick=()=>{only=true;load()};$('#f2').onclick=()=>{only=false;load()};
  async function load(){
   let q=sb.from('recordings').select('*').order('created_at',{ascending:false}).limit(100);if(only)q=q.eq('listened',false);
