@@ -27,6 +27,7 @@ const sb=supabase.createClient('https://kasjjuaznbmhalddcndd.supabase.co','sb_pu
 const $=s=>document.querySelector(s),app=$('#app');
 const qs=new URLSearchParams(location.search);
 let user=null,profile=null;
+const LESSONS=['1.7','2.7','3.9','4.8','5.7','6.7','7.7','8.8','9.7','10.7','11.8','12.8','13.7','14.7','15.7','16.8','17.7','18.7'];
 
 function msg(t,c){const m=$('#msg');if(m){m.textContent=t;m.className='msg '+(c||'')}}
 
@@ -60,8 +61,9 @@ async function start(){
 function studentView(){
  const lesson=qs.get('l')||'';
  app.innerHTML=`<div class="card"><h2>Olá, ${esc(profile.name)}!</h2>
- <label class="small">Qual exercício?</label>
- <input id="l" value="${esc(lesson)}" placeholder="Ex.: 05-7">
+ <div class="small">Exercício</div>
+ ${lesson?`<div style="font-size:22px;font-weight:800;margin:6px 0"><span class="tag">Record Yourself ${esc(lesson)}</span></div><input id="l" type="hidden" value="${esc(lesson)}">`:
+ `<select id="l"><option value="">Escolha o exercício…</option>${LESSONS.map(x=>`<option>${x}</option>`).join('')}</select>`}
  <button id="r" class="rec">🔴 Gravar</button>
  <div id="msg" class="msg"></div>
  <audio id="a" controls style="display:none"></audio>
@@ -85,7 +87,7 @@ function studentView(){
   }catch(e){msg('Não consegui acessar o microfone ('+e.name+'). Permita o microfone no navegador.','err')}};
  $('#re').onclick=()=>{$('#act').style.display='none';$('#a').style.display='none';blob=null;msg('')};
  $('#up').onclick=async()=>{
-  const l=$('#l').value.trim();if(!l)return msg('Escreva o exercício.','err');if(!blob)return;
+  const l=$('#l').value.trim();if(!l)return msg('Escolha o exercício.','err');if(!blob)return;
   $('#up').disabled=true;msg('Enviando…');
   const path=`${user.id}/${l}-${Date.now()}.${ext}`;
   let r=await sb.storage.from('gravacoes').upload(path,blob,{contentType:blob.type});
