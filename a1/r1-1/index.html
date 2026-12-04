@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Áudio R1.1 · Inspirar Idiomas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Nunito,system-ui,-apple-system,Segoe UI,sans-serif;background:#E3F2F7;color:#155B73;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.c{background:#fff;border-radius:22px;padding:26px 22px 22px;max-width:440px;width:90%;box-shadow:0 8px 28px rgba(21,91,115,.16);text-align:center}
+.t{background:#1F7F9E;color:#fff;border-radius:999px;display:inline-block;padding:4px 16px;font-weight:800;font-size:14px}
+h1{font-size:26px;margin:14px 0 2px}.s{margin:2px 0 18px;color:#5B6B70;font-size:15px}
+audio{width:100%}.v{margin-top:14px;display:flex;gap:8px;justify-content:center}
+.v button{border:2px solid #1F7F9E;background:#fff;color:#155B73;border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;font-family:inherit}
+.v button.on{background:#1F7F9E;color:#fff}.f{margin-top:18px;font-size:13px;color:#5B6B70}.n{margin:10px 0 0;font-size:15px}
+</style></head><body><div class="c">
+<span class="t">Módulo A1 · Review 1</span>
+<h1>Áudio R1.1</h1><p class="s">Which one do you hear?</p>
+<audio controls preload="metadata" src="audio.mp3"></audio><div class="v"><button data-r="0.75">0,75×</button><button data-r="1" class="on">1×</button></div><p class="n">Toque em play e ouça.</p>
+<div class="f">Inspirar Idiomas</div></div><script>
+var a=document.querySelector('audio');document.querySelectorAll('.v button').forEach(function(b){b.onclick=function(){a.playbackRate=parseFloat(b.dataset.r);document.querySelectorAll('.v button').forEach(function(x){x.classList.remove('on')});b.classList.add('on')}});
+</script></body></html>
