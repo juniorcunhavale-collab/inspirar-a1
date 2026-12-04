@@ -31,16 +31,22 @@ const LESSONS=['1.7','2.7','3.9','4.8','5.7','6.7','7.7','8.8','9.7','10.7','11.
 
 function msg(t,c){const m=$('#msg');if(m){m.textContent=t;m.className='msg '+(c||'')}}
 
+let mode='student';
 function loginView(){
- app.innerHTML=`<div class="card"><h2>Entrar</h2>
- <input id="n" placeholder="Seu nome (só no primeiro acesso)">
+ const t=mode==='teacher';
+ app.innerHTML=`<div class="row" style="margin-bottom:12px"><button id="ms" class="${t?'sec':''}">Sou aluno</button><button id="mt" class="${t?'':'sec'}">Sou professor</button></div>
+ <div class="card"><h2>${t?'Entrar como professor':'Entrar como aluno'}</h2>
+ ${t?'':'<input id="n" placeholder="Seu nome (só no primeiro acesso)">'}
  <input id="e" type="email" placeholder="E-mail" autocomplete="email">
  <input id="p" type="password" placeholder="Senha (mín. 6 caracteres)" autocomplete="current-password">
- <button id="li">Entrar</button><button class="sec" id="su">Criar minha conta</button>
+ <button id="li">Entrar</button>${t?'':'<button class="sec" id="su">Criar minha conta</button>'}
  <div id="msg" class="msg"></div>
- <p class="small">Suas gravações ficam guardadas com segurança e só você e o seu professor têm acesso. Ao criar a conta, você concorda que o professor ouça seus áudios para corrigir e acompanhar seu aprendizado.</p></div>`;
- $('#li').onclick=async()=>{msg('Entrando…');const{error}=await sb.auth.signInWithPassword({email:$('#e').value.trim(),password:$('#p').value});if(error)msg('E-mail ou senha incorretos.','err');else start()};
- $('#su').onclick=async()=>{
+ ${t?'':'<p class="small">Suas gravações ficam guardadas com segurança e só você e o seu professor têm acesso. Ao criar a conta, você concorda que o professor ouça seus áudios para corrigir e acompanhar seu aprendizado.</p>'}</div>`;
+ $('#ms').onclick=()=>{mode='student';loginView()};$('#mt').onclick=()=>{mode='teacher';loginView()};
+ $('#li').onclick=async()=>{msg('Entrando…');const{error}=await sb.auth.signInWithPassword({email:$('#e').value.trim(),password:$('#p').value});if(error)return msg('E-mail ou senha incorretos.','err');
+  if(t){const{data:{user:u}}=await sb.auth.getUser();const{data:pr}=await sb.from('profiles').select('role').eq('id',u.id).single();if(!pr||pr.role!=='teacher'){await sb.auth.signOut();return msg('Esta conta não é de professor.','err')}}
+  start()};
+ if(!t)$('#su').onclick=async()=>{
   const name=$('#n').value.trim();if(!name)return msg('Escreva seu nome.','err');
   msg('Criando…');
   const{data,error}=await sb.auth.signUp({email:$('#e').value.trim(),password:$('#p').value,options:{data:{name}}});
