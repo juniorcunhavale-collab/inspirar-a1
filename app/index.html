@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inspirar Idiomas – Record Yourself</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--y:#FFC629;--b:#1F4E9C;--bg:#FFF9E6}
+*{box-sizing:border-box}body{margin:0;font-family:Nunito,sans-serif;background:var(--bg);color:#222}
+header{background:var(--b);color:#fff;padding:14px 18px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+header button{background:var(--y);color:#222;padding:6px 12px;font-size:14px}
+main{max-width:560px;margin:0 auto;padding:18px}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 2px 8px #0001}
+h2{margin:0 0 10px;color:var(--b)}
+input,select,textarea{width:100%;padding:12px;margin:6px 0;border:2px solid #ddd;border-radius:10px;font:inherit}
+button{border:0;border-radius:12px;padding:14px 18px;font:inherit;font-weight:800;background:var(--b);color:#fff;cursor:pointer;width:100%;margin-top:6px}
+button.sec{background:#e8e8e8;color:#222}button.rec{background:#d93025}
+.msg{margin:8px 0;font-weight:700}.err{color:#b00020}.ok{color:#137333}
+.small{font-size:13px;color:#555}.row{display:flex;gap:8px}.row button{width:auto;flex:1}
+audio{width:100%;margin:8px 0}.item{border-top:1px solid #eee;padding:10px 0}
+.tag{display:inline-block;background:var(--y);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800}
+.new{background:#d93025;color:#fff}
+</style></head><body>
+<header><span>🎙️ Inspirar Idiomas</span><button id="out" style="display:none;width:auto">Sair</button></header>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const sb=supabase.createClient('https://kasjjuaznbmhalddcndd.supabase.co','sb_publishable_QFSWzkq-VUjVBMtAJEyODw_AuEBGh5K');
+const $=s=>document.querySelector(s),app=$('#app');
+const qs=new URLSearchParams(location.search);
+let user=null,profile=null;
+
+function msg(t,c){const m=$('#msg');if(m){m.textContent=t;m.className='msg '+(c||'')}}
+
+function loginView(){
+ app.innerHTML=`<div class="card"><h2>Entrar</h2>
+ <input id="n" placeholder="Seu nome (só no primeiro acesso)">
+ <input id="e" type="email" placeholder="E-mail" autocomplete="email">
+ <input id="p" type="password" placeholder="Senha (mín. 6 caracteres)" autocomplete="current-password">
+ <button id="li">Entrar</button><button class="sec" id="su">Criar minha conta</button>
+ <div id="msg" class="msg"></div>
+ <p class="small">Suas gravações ficam guardadas com segurança e só você e a sua professora têm acesso. Ao criar a conta, você concorda que a professora ouça seus áudios para corrigir e acompanhar seu aprendizado.</p></div>`;
+ $('#li').onclick=async()=>{msg('Entrando…');const{error}=await sb.auth.signInWithPassword({email:$('#e').value.trim(),password:$('#p').value});if(error)msg('E-mail ou senha incorretos.','err');else start()};
+ $('#su').onclick=async()=>{
+  const name=$('#n').value.trim();if(!name)return msg('Escreva seu nome.','err');
+  msg('Criando…');
+  const{data,error}=await sb.auth.signUp({email:$('#e').value.trim(),password:$('#p').value,options:{data:{name}}});
+  if(error)return msg(error.message,'err');
+  if(!data.session)msg('Conta criada! Confirme pelo link enviado ao seu e-mail e depois entre.','ok');else start()};
+}
+
+async function start(){
+ const{data:{session}}=await sb.auth.getSession();
+ if(!session){$('#out').style.display='none';return loginView()}
+ user=session.user;
+ const{data}=await sb.from('profiles').select('*').eq('id',user.id).single();
+ profile=data||{name:'',role:'student'};
+ $('#out').style.display='';$('#out').onclick=async()=>{await sb.auth.signOut();start()};
+ profile.role==='teacher'?teacherView():studentView();
+}
+
+function studentView(){
+ const lesson=qs.get('l')||'';
+ app.innerHTML=`<div class="card"><h2>Olá, ${esc(profile.name)}!</h2>
+ <label class="small">Qual exercício?</label>
+ <input id="l" value="${esc(lesson)}" placeholder="Ex.: 05-7">
+ <button id="r" class="rec">🔴 Gravar</button>
+ <div id="msg" class="msg"></div>
+ <audio id="a" controls style="display:none"></audio>
+ <div class="row" id="act" style="display:none"><button class="sec" id="re">Gravar de novo</button><button id="up">Enviar</button></div>
+ <p class="small">Máximo de 2 minutos. Ouça antes de enviar.</p></div>
+ <div class="card"><h2>Minhas gravações</h2><div id="mine">…</div></div>`;
+ let mr,chunks=[],blob=null,t0,timer,ext='webm';
+ const stop=()=>{if(mr&&mr.state==='recording')mr.stop()};
+ $('#r').onclick=async()=>{
+  if(mr&&mr.state==='recording')return stop();
+  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});
+   mr=new MediaRecorder(s);chunks=[];
+   ext=(mr.mimeType||'').includes('mp4')?'m4a':'webm';
+   mr.ondataavailable=e=>chunks.push(e.data);
+   mr.onstop=()=>{clearInterval(timer);s.getTracks().forEach(t=>t.stop());
+    blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});
+    const a=$('#a');a.src=URL.createObjectURL(blob);a.style.display='';$('#act').style.display='flex';
+    $('#r').textContent='🔴 Gravar';msg('Ouça e, se estiver bom, clique em Enviar.')};
+   mr.start();t0=Date.now();$('#r').textContent='⏹ Parar';$('#a').style.display='none';$('#act').style.display='none';
+   timer=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);msg('Gravando… '+s+'s');if(s>=120)stop()},500);
+  }catch(e){msg('Não consegui acessar o microfone ('+e.name+'). Permita o microfone no navegador.','err')}};
+ $('#re').onclick=()=>{$('#act').style.display='none';$('#a').style.display='none';blob=null;msg('')};
+ $('#up').onclick=async()=>{
+  const l=$('#l').value.trim();if(!l)return msg('Escreva o exercício.','err');if(!blob)return;
+  $('#up').disabled=true;msg('Enviando…');
+  const path=`${user.id}/${l}-${Date.now()}.${ext}`;
+  let r=await sb.storage.from('gravacoes').upload(path,blob,{contentType:blob.type});
+  if(r.error){$('#up').disabled=false;return msg('Erro ao enviar: '+r.error.message,'err')}
+  r=await sb.from('recordings').insert({student_id:user.id,lesson:l,audio_ref:l,file_path:path,duration_sec:Math.round((Date.now()-t0)/1000)});
+  $('#up').disabled=false;
+  if(r.error)return msg('Erro ao registrar: '+r.error.message,'err');
+  msg('Enviado! Sua professora vai ouvir. 🎉','ok');$('#act').style.display='none';blob=null;loadMine()};
+ loadMine();
+}
+async function loadMine(){
+ const{data}=await sb.from('recordings').select('*').eq('student_id',user.id).order('created_at',{ascending:false});
+ $('#mine').innerHTML=(data&&data.length)?data.map(r=>`<div class="item"><span class="tag">${esc(r.lesson)}</span> <span class="small">${fmt(r.created_at)}</span> ${r.listened?'✅ ouvida':'⏳ aguardando'}${r.teacher_note?`<div class="small"><b>Professora:</b> ${esc(r.teacher_note)}</div>`:''}</div>`).join(''):'<p class="small">Nenhuma ainda.</p>';
+}
+
+async function teacherView(){
+ app.innerHTML=`<div class="card"><h2>Painel da professora</h2><div class="row"><button class="sec" id="f1">Só não ouvidas</button><button class="sec" id="f2">Todas</button></div><div id="msg" class="msg"></div><div id="list">…</div></div>`;
+ let only=true;$('#f1').onclick=()=>{only=true;load()};$('#f2').onclick=()=>{only=false;load()};
+ async function load(){
+  let q=sb.from('recordings').select('*').order('created_at',{ascending:false}).limit(100);if(only)q=q.eq('listened',false);
+  const{data:recs,error}=await q;if(error)return msg(error.message,'err');
+  const{data:ps}=await sb.from('profiles').select('id,name');const nm={};(ps||[]).forEach(p=>nm[p.id]=p.name);
+  if(!recs.length){$('#list').innerHTML='<p class="small">Nada por aqui.</p>';return}
+  $('#list').innerHTML=recs.map(r=>`<div class="item" data-id="${r.id}" data-p="${esc(r.file_path)}"><b>${esc(nm[r.student_id]||'?')}</b> <span class="tag">${esc(r.lesson)}</span> <span class="small">${fmt(r.created_at)} · ${r.duration_sec||'?'}s</span> ${r.listened?'':'<span class="tag new">nova</span>'}
+   <audio controls preload="none"></audio><textarea rows="2" placeholder="Comentário para o aluno">${esc(r.teacher_note||'')}</textarea><button class="sv">Salvar e marcar como ouvida</button></div>`).join('');
+  document.querySelectorAll('.item').forEach(async it=>{
+   const{data}=await sb.storage.from('gravacoes').createSignedUrl(it.dataset.p,3600);if(data)it.querySelector('audio').src=data.signedUrl;
+   it.querySelector('.sv').onclick=async()=>{const{error}=await sb.from('recordings').update({listened:true,teacher_note:it.querySelector('textarea').value}).eq('id',it.dataset.id);msg(error?error.message:'Salvo ✅',error?'err':'ok')}});
+ }
+ load();
+}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function fmt(d){return new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+start();
+</script></body></html>
