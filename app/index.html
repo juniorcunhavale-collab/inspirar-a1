@@ -76,6 +76,7 @@ async function start(){
 function studentView(){
  const lesson=qs.get('l')||'';
  app.innerHTML=`<div class="card"><h2>Olá, ${esc(profile.name)}!</h2>
+ <div id="streak" style="background:#FFF3C4;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-weight:800"></div>
  <div class="small">Exercício</div>
  ${lesson?`<div style="font-size:22px;font-weight:800;margin:6px 0"><span class="tag">Record Yourself ${esc(lesson)}</span></div><input id="l" type="hidden" value="${esc(lesson)}">`:
  `<select id="l"><option value="">Escolha o exercício…</option>${LESSONS.map(x=>`<option>${x}</option>`).join('')}</select>`}
@@ -113,8 +114,19 @@ function studentView(){
   msg('Enviado! Seu professor vai ouvir. 🎉','ok');$('#act').style.display='none';blob=null;loadMine()};
  loadMine();
 }
+function streakInfo(rows){
+ const key=d=>{const x=new Date(d);return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate()};
+ const days=new Set((rows||[]).map(r=>key(r.created_at)));
+ const today=new Date();let c=new Date(today),n=0;
+ const doneToday=days.has(key(c));
+ if(!doneToday)c.setDate(c.getDate()-1);
+ while(days.has(key(c))){n++;c.setDate(c.getDate()-1)}
+ return{n,doneToday};
+}
 async function loadMine(){
  const{data}=await sb.from('recordings').select('*').eq('student_id',user.id).order('created_at',{ascending:false});
+ const{n,doneToday}=streakInfo(data);const st=$('#streak');
+ if(st)st.innerHTML=n===0?'🌱 Grave hoje e comece a sua sequência!':`🔥 ${n} ${n===1?'dia seguido':'dias seguidos'} praticando`+(doneToday?' · hoje já está feito! ✅':' · grave hoje para manter a sequência!');
  $('#mine').innerHTML=(data&&data.length)?data.map(r=>`<div class="item"><span class="tag">${esc(r.lesson)}</span> <span class="small">${fmt(r.created_at)}</span> ${r.listened?'✅ ouvida':'⏳ aguardando'}${r.teacher_note?`<div class="small"><b>Professor:</b> ${esc(r.teacher_note)}</div>`:''}</div>`).join(''):'<p class="small">Nenhuma ainda.</p>';
 }
 
