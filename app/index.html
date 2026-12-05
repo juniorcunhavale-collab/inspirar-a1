@@ -61,12 +61,12 @@ function loginView(){
 
 function newPassView(){
  app.innerHTML=`<div class="card"><h2>Escolha sua senha</h2><input id="np" type="password" placeholder="Nova senha (mín. 6 caracteres)" autocomplete="new-password"><button id="sp">Salvar senha</button><div id="msg" class="msg"></div></div>`;
- $('#sp').onclick=async()=>{const{error}=await sb.auth.updateUser({password:$('#np').value});if(error)return msg(error.message,'err');msg('Senha salva!','ok');setTimeout(start,800)};
+ $('#sp').onclick=async()=>{const{error}=await sb.auth.updateUser({password:$('#np').value});if(error)return msg(error.message,'err');msg('Senha salva!','ok');setTimeout(()=>{recovering=false;history.replaceState(null,'',location.pathname+location.search);start()},800)};
 }
-let recovering=false;
+let recovering=/type=recovery/.test(location.hash);
 sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){recovering=true;newPassView()}});
 async function start(){
- if(recovering)return;
+ if(recovering){newPassView();return}
  const{data:{session}}=await sb.auth.getSession();
  if(!session){$('#out').style.display='none';return loginView()}
  user=session.user;
