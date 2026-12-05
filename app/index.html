@@ -54,7 +54,7 @@ function loginView(){
  if(!t)$('#su').onclick=async()=>{
   const name=$('#n').value.trim();if(!name)return msg('Escreva seu nome.','err');if(!$('#ck').checked)return msg('Marque a caixa para aceitar a Política de Privacidade.','err');
   msg('Criando…');
-  const{data,error}=await sb.auth.signUp({email:$('#e').value.trim(),password:$('#p').value,options:{data:{name}}});
+  const{data,error}=await sb.auth.signUp({email:$('#e').value.trim(),password:$('#p').value,options:{data:{name},emailRedirectTo:location.origin+location.pathname}});
   if(error){const m=(error.message||'').toLowerCase();console.log('signup',error);
    return msg(m.includes('at least')||m.includes('weak')?'A senha precisa ter pelo menos 6 caracteres.':m.includes('already')?'Este e-mail já tem conta. Toque em "Esqueci / definir minha senha" ou em Entrar.':m.includes('rate')||m.includes('seconds')?'Muitas tentativas. Espere alguns minutos e tente de novo.':m.includes('invalid')||m.includes('valid email')?'Esse e-mail não parece válido. Confira se está escrito certo.':m.includes('database')?'Não consegui criar a conta agora. Avise o professor. ('+error.message+')':'Não deu certo: '+error.message,'err')}
   if(data.user&&data.user.identities&&data.user.identities.length===0)return msg('Este e-mail já tem conta. Toque em "Esqueci / definir minha senha" ou em Entrar.','err');
