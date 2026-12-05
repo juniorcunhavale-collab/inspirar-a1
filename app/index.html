@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Inspirar Idiomas – Record Yourself</title>
+<title>Inspirar Idiomas</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1F4E9C">
 <link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Inspirar">
@@ -22,7 +22,7 @@ audio{width:100%;margin:8px 0}.item{border-top:1px solid #eee;padding:10px 0}
 .tag{display:inline-block;background:var(--y);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800}
 .new{background:#d93025;color:#fff}
 </style></head><body>
-<header><span>🎙️ Inspirar Idiomas</span><button id="out" style="display:none;width:auto">Sair</button></header>
+<header><span style="display:flex;align-items:center;gap:10px"><img src="icons/logo-header.png" alt="" width="34" height="34" style="border-radius:9px">Inspirar Idiomas</span><button id="out" style="display:none;width:auto">Sair</button></header>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -83,12 +83,15 @@ function studentView(){
  <div class="small">Exercício</div>
  ${lesson?`<div style="font-size:22px;font-weight:800;margin:6px 0"><span class="tag">Record Yourself ${esc(lesson)}</span></div><input id="l" type="hidden" value="${esc(lesson)}">`:
  `<select id="l"><option value="">Escolha o exercício…</option>${LESSONS.map(x=>`<option>${x}</option>`).join('')}</select>`}
+ ${PAGES[lesson]?'<button class="sec" id="vb">📖 Ver este exercício na apostila</button>':''}
  <button id="r" class="rec">🔴 Gravar</button>
  <div id="msg" class="msg"></div>
  <audio id="a" controls style="display:none"></audio>
  <div class="row" id="act" style="display:none"><button class="sec" id="re">Gravar de novo</button><button id="up">Enviar</button></div>
  <p class="small">Máximo de 2 minutos. Ouça antes de enviar.</p></div>
- <div class="card"><h2>Minhas gravações</h2><div id="mine">…</div></div>`;
+ <div class="card"><h2>Minhas gravações</h2><div id="mine">…</div></div>${bookCard()}`;
+ $('#ob').onclick=()=>openBook(1);
+ if($('#vb'))$('#vb').onclick=()=>openBook(PAGES[lesson]);
  let mr,chunks=[],blob=null,t0,timer,ext='webm';
  const stop=()=>{if(mr&&mr.state==='recording')mr.stop()};
  $('#r').onclick=async()=>{
@@ -134,7 +137,14 @@ async function loadMine(){
 }
 
 async function teacherView(){
- app.innerHTML=`<div class="card"><h2>Painel do professor</h2><div class="row"><button class="sec" id="f1">Só não ouvidas</button><button class="sec" id="f2">Todas</button></div><div id="msg" class="msg"></div><div id="list">…</div></div>`;
+ app.innerHTML=`<div class="card"><h2>Painel do professor</h2><div class="row"><button class="sec" id="f1">Só não ouvidas</button><button class="sec" id="f2">Todas</button></div><div id="msg" class="msg"></div><div id="list">…</div></div>
+ ${bookCard()}
+ <div class="card"><h2>Enviar a apostila (PDF)</h2><p class="small">Escolha o arquivo PDF da apostila (até 50 MB). Ele substitui a versão anterior e fica privado, só para quem tem login.</p><input id="pf" type="file" accept="application/pdf"><button id="pu">Enviar apostila</button><div id="pm" class="msg"></div></div>`;
+ $('#ob').onclick=()=>openBook(1);
+ $('#pu').onclick=async()=>{const f=$('#pf').files[0];const m=$('#pm');if(!f){m.textContent='Escolha o PDF primeiro.';m.className='msg err';return}
+  m.textContent='Enviando… (pode demorar)';m.className='msg';$('#pu').disabled=true;
+  const{error}=await sb.storage.from('apostila').upload(BOOK,f,{upsert:true,contentType:'application/pdf'});$('#pu').disabled=false;
+  m.textContent=error?'Erro: '+error.message:'Apostila enviada! ✅';m.className='msg '+(error?'err':'ok')};
  let only=true;$('#f1').onclick=()=>{only=true;load()};$('#f2').onclick=()=>{only=false;load()};
  async function load(){
   let q=sb.from('recordings').select('*').order('created_at',{ascending:false}).limit(100);if(only)q=q.eq('listened',false);
@@ -149,6 +159,38 @@ async function teacherView(){
  }
  load();
 }
+const BOOK='apostila-a1.pdf';
+const PAGES={'1.7':13,'2.7':23,'3.9':35,'4.8':44,'5.7':55,'6.7':66,'7.7':78,'8.8':88,'9.7':97,'10.7':113,'11.8':124,'12.8':134,'13.7':145,'14.7':155,'15.7':165,'16.8':175,'17.7':185,'18.7':194};
+let pdfjsReady=null;
+function loadPdfjs(){
+ if(pdfjsReady)return pdfjsReady;
+ pdfjsReady=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+  sc.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';ok()};sc.onerror=()=>no(new Error('pdfjs'));document.head.appendChild(sc)});
+ return pdfjsReady;
+}
+async function openBook(page){
+ app.innerHTML=`<div class="card" style="padding:12px"><div class="row"><button class="sec" id="bk">← Voltar</button><button class="sec" id="zo">−</button><button class="sec" id="zi">+</button></div>
+ <div class="row" style="margin-top:8px;align-items:center"><button class="sec" id="pv">‹</button><span id="pn" class="small" style="flex:2;text-align:center;font-weight:800">Carregando…</span><button class="sec" id="nx">›</button></div>
+ <div id="msg" class="msg"></div><div id="cv" style="overflow:auto;margin-top:8px;background:#eee;border-radius:8px;text-align:center"></div></div>`;
+ $('#bk').onclick=()=>start();
+ const{data,error}=await sb.storage.from('apostila').createSignedUrl(BOOK,3600);
+ if(error||!data){msg('A apostila ainda não está disponível para a sua conta. Fale com o seu professor.','err');$('#pn').textContent='';return}
+ try{await loadPdfjs();const doc=await pdfjsLib.getDocument({url:data.signedUrl}).promise;
+  let p=Math.min(Math.max(1,page||1),doc.numPages),zoom=1,busy=false;
+  const render=async()=>{if(busy)return;busy=true;msg('');
+   const pg=await doc.getPage(p);const w=$('#cv').clientWidth||app.clientWidth-40;const base=pg.getViewport({scale:1});
+   const sc=(w/base.width)*zoom;const vp=pg.getViewport({scale:sc*(window.devicePixelRatio||1)});
+   const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=(vp.width/(window.devicePixelRatio||1))+'px';c.style.maxWidth='none';
+   await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+   $('#cv').innerHTML='';$('#cv').appendChild(c);$('#cv').scrollTop=0;$('#pn').textContent='Página '+p+' de '+doc.numPages;busy=false};
+  $('#pv').onclick=()=>{if(p>1){p--;render()}};$('#nx').onclick=()=>{if(p<doc.numPages){p++;render()}};
+  $('#zi').onclick=()=>{zoom=Math.min(3,zoom+0.25);render()};$('#zo').onclick=()=>{zoom=Math.max(0.75,zoom-0.25);render()};
+  let x0=null;$('#cv').addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
+  $('#cv').addEventListener('touchend',e=>{if(x0===null||zoom>1)return;const dx=e.changedTouches[0].clientX-x0;if(dx<-70&&p<doc.numPages){p++;render()}else if(dx>70&&p>1){p--;render()}});
+  render();
+ }catch(e){msg('Não consegui abrir a apostila. Tente de novo.','err')}
+}
+function bookCard(){return `<div class="card"><h2>📖 Minha apostila</h2><button id="ob">Abrir a apostila</button></div>`}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function fmt(d){return new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
