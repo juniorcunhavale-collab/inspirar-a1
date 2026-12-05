@@ -181,7 +181,8 @@ async function openBook(page){
    const pg=await doc.getPage(p);const w=$('#cv').clientWidth||app.clientWidth-40;const base=pg.getViewport({scale:1});
    const sc=(w/base.width)*zoom;const vp=pg.getViewport({scale:sc*(window.devicePixelRatio||1)});
    const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=(vp.width/(window.devicePixelRatio||1))+'px';c.style.maxWidth='none';
-   await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+   const cx=c.getContext('2d');await pg.render({canvasContext:cx,viewport:vp}).promise;
+   const wm=(user&&user.email)||'';if(wm){cx.save();cx.globalAlpha=.13;cx.fillStyle='#000';cx.font='bold '+Math.round(c.width/26)+'px sans-serif';cx.textAlign='center';cx.rotate(-Math.PI/6);const st=c.width/4;for(let y=-c.height;y<c.height*1.6;y+=st*1.2)for(let x=-c.width;x<c.width*1.6;x+=st*2.2)cx.fillText(wm,x+((Math.round(y/st))%2?st:0),y);cx.restore()}
    $('#cv').innerHTML='';$('#cv').appendChild(c);$('#cv').scrollTop=0;$('#pn').textContent='Página '+p+' de '+doc.numPages;busy=false};
   $('#pv').onclick=()=>{if(p>1){p--;render()}};$('#nx').onclick=()=>{if(p<doc.numPages){p++;render()}};
   $('#zi').onclick=()=>{zoom=Math.min(3,zoom+0.25);render()};$('#zo').onclick=()=>{zoom=Math.max(0.75,zoom-0.25);render()};
