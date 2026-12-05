@@ -171,8 +171,42 @@ function loadPdfjs(){
 async function openBook(page){
  app.innerHTML=`<div class="card" style="padding:12px"><div class="row"><button class="sec" id="bk">← Voltar</button><button class="sec" id="zo">−</button><button class="sec" id="zi">+</button></div>
  <div class="row" style="margin-top:8px;align-items:center"><button class="sec" id="pv">‹</button><span id="pn" class="small" style="flex:2;text-align:center;font-weight:800">Carregando…</span><button class="sec" id="nx">›</button></div>
- <div id="msg" class="msg"></div><div id="cv" style="overflow:auto;margin-top:8px;background:#eee;border-radius:8px;text-align:center"></div></div>`;
- $('#bk').onclick=()=>start();
+ <div id="msg" class="msg"></div><div id="cv" style="overflow:auto;margin-top:8px;background:#eee;border-radius:8px;text-align:center"></div></div>
+ <div style="height:150px"></div>
+ <div id="rb" style="position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #1F4E9C;box-shadow:0 -3px 12px #0003;padding:10px 12px;z-index:50"><div style="max-width:560px;margin:0 auto">
+  <div class="row" style="align-items:center"><select id="rl" style="flex:2"><option value="">Exercício…</option>${LESSONS.map(x=>`<option>${x}</option>`).join('')}</select><button id="rr" class="rec" style="flex:3">🔴 Gravar</button></div>
+  <audio id="ra" controls style="display:none;width:100%;margin-top:8px"></audio>
+  <div class="row" id="ract" style="display:none;margin-top:8px"><button class="sec" id="rre">Gravar de novo</button><button id="rup">Enviar</button></div>
+  <div id="rmsg" class="small" style="margin-top:6px;min-height:18px"></div></div></div>`;
+ $('#bk').onclick=()=>{const b=$('#rb');if(b&&b._s)b._s();start()};
+ let rmr,rch=[],rblob=null,rt0,rtm,rext='webm',manual=false;
+ const rm=(t,c)=>{const e=$('#rmsg');e.textContent=t;e.style.color=c==='err'?'#B00020':c==='ok'?'#1B7F3B':''};
+ const rstop=()=>{if(rmr&&rmr.state==='recording')rmr.stop()};
+ $('#rb')._s=()=>{rstop()};
+ $('#rl').onchange=()=>{manual=true};
+ $('#rr').onclick=async()=>{
+  if(rmr&&rmr.state==='recording')return rstop();
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});
+   rmr=new MediaRecorder(st);rch=[];rext=(rmr.mimeType||'').includes('mp4')?'m4a':'webm';
+   rmr.ondataavailable=e=>rch.push(e.data);
+   rmr.onstop=()=>{clearInterval(rtm);st.getTracks().forEach(t=>t.stop());rblob=new Blob(rch,{type:rmr.mimeType||'audio/webm'});
+    const a=$('#ra');a.src=URL.createObjectURL(rblob);a.style.display='';$('#ract').style.display='flex';$('#rr').textContent='🔴 Gravar';rm('Ouça e, se estiver bom, clique em Enviar.')};
+   rmr.start();rt0=Date.now();$('#rr').textContent='⏹ Parar';$('#ra').style.display='none';$('#ract').style.display='none';
+   rtm=setInterval(()=>{const x=Math.floor((Date.now()-rt0)/1000);rm('Gravando… '+x+'s');if(x>=120)rstop()},500);
+  }catch(e){rm('Não consegui acessar o microfone ('+e.name+'). Permita o microfone no navegador.','err')}};
+ $('#rre').onclick=()=>{$('#ract').style.display='none';$('#ra').style.display='none';rblob=null;rm('')};
+ $('#rup').onclick=async()=>{
+  const l=$('#rl').value.trim();if(!l)return rm('Escolha o exercício.','err');if(!rblob)return;
+  $('#rup').disabled=true;rm('Enviando…');
+  const path=`${user.id}/${l}-${Date.now()}.${rext}`;
+  let r=await sb.storage.from('gravacoes').upload(path,rblob,{contentType:rblob.type});
+  if(r.error){$('#rup').disabled=false;return rm('Erro ao enviar: '+r.error.message,'err')}
+  r=await sb.from('recordings').insert({student_id:user.id,lesson:l,audio_ref:l,file_path:path,duration_sec:Math.round((Date.now()-rt0)/1000)});
+  $('#rup').disabled=false;
+  if(r.error)return rm('Erro ao registrar: '+r.error.message,'err');
+  rm('Enviado! Seu professor vai ouvir. 🎉','ok');$('#ract').style.display='none';rblob=null};
+ const lessonFor=n=>{let best='';for(const k of LESSONS)if(PAGES[k]<=n)best=k;return best};
+ if(profile&&profile.role==='teacher'){$('#rb').style.display='none'}
  const{data,error}=await sb.storage.from('apostila').createSignedUrl(BOOK,3600);
  if(error||!data){msg('A apostila ainda não está disponível para a sua conta. Fale com o seu professor.','err');$('#pn').textContent='';return}
  try{await loadPdfjs();const doc=await pdfjsLib.getDocument({url:data.signedUrl}).promise;
@@ -183,7 +217,7 @@ async function openBook(page){
    const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=(vp.width/(window.devicePixelRatio||1))+'px';c.style.maxWidth='none';
    const cx=c.getContext('2d');await pg.render({canvasContext:cx,viewport:vp}).promise;
    const wm=(user&&user.email)||'';if(wm){cx.save();cx.globalAlpha=.13;cx.fillStyle='#000';cx.font='bold '+Math.round(c.width/26)+'px sans-serif';cx.textAlign='center';cx.rotate(-Math.PI/6);const st=c.width/4;for(let y=-c.height;y<c.height*1.6;y+=st*1.2)for(let x=-c.width;x<c.width*1.6;x+=st*2.2)cx.fillText(wm,x+((Math.round(y/st))%2?st:0),y);cx.restore()}
-   $('#cv').innerHTML='';$('#cv').appendChild(c);$('#cv').scrollTop=0;$('#pn').textContent='Página '+p+' de '+doc.numPages;busy=false};
+   $('#cv').innerHTML='';$('#cv').appendChild(c);$('#cv').scrollTop=0;$('#pn').textContent='Página '+p+' de '+doc.numPages;if(!manual)$('#rl').value=lessonFor(p);busy=false};
   $('#pv').onclick=()=>{if(p>1){p--;render()}};$('#nx').onclick=()=>{if(p<doc.numPages){p++;render()}};
   $('#zi').onclick=()=>{zoom=Math.min(3,zoom+0.25);render()};$('#zo').onclick=()=>{zoom=Math.max(0.75,zoom-0.25);render()};
   let x0=null;$('#cv').addEventListener('touchstart',e=>{x0=e.touches.length===1?e.touches[0].clientX:null},{passive:true});
