@@ -1,11 +1,11 @@
-/* Motor dos exercícios e das palavras. Os textos vêm de exercicios-a1.json (área privada do Supabase); as fotos, de img/a1. */
-const AUDBASE='../a1/',IMGBASE='img/a1/';
+/* Motor dos exercícios e das palavras. Os textos vêm de exercicios-<módulo>.json (área privada do Supabase); as fotos, de img/<módulo>. */
+let MOD='a1';
 const I={home:'<path d="M3 11 12 4l9 7M6 9.5V20h12V9.5"/>',book:'<path d="M12 6c-2.5-1.600-5-2-9-2v14c4 0 6.5.4 9 2 2.5-1.600 5-2 9-2V4c-4 0-6.5.4-9 2zM12 6v14"/>',pen:'<path d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',pause:'<path d="M8.5 5v14M15.5 5v14" stroke-width="3.5"/>',back:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',sound:'<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',cards:'<rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v10"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.300c-.7.4-1 .8-1 1.700M12 16.800v.1"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',up:'<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',phone:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',msg:'<path d="M4 5h16v11H9l-5 4z"/>',redo:'<path d="M5 12a7 7 0 1 0 2-5M5 4v4h4"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let EX=null;
-const imgURL=k=>IMGBASE+(EX.img[k]||k)+'.webp',audURL=i=>AUDBASE+i+'/audio.mp3';
+const imgURL=k=>'img/'+MOD+'/'+(EX.img[k]||k)+'.webp',audURL=i=>'../'+MOD+'/'+i+'/audio.mp3';
 const lessonOf=n=>EX.lessons.find(l=>String(l.n)===String(n));
 function exOf(id){for(const l of EX.lessons){const k=l.ex.findIndex(e=>e.id===id);if(k>=0)return{l,e:l.ex[k],k}}return null}
 
@@ -42,16 +42,23 @@ function quiet(){LIVE.forEach(a=>{a.pause()});LIVE=[];sndStop()}
 /* ---------- Conferência das respostas escritas ----------
    Ignora maiúsculas e pontuação e aceita forma curta ou longa (I'm = I am). */
 const exApos=s=>String(s).replace(/[’‘`´]/g,"'");
-const exNorm=s=>exApos(s).toLowerCase().replace(/\bcan ?not\b/g,"can't").replace(/\bi'd\b/g,'i would').replace(/\bi'm\b/g,'i am').replace(/\b(you|we|they)'re\b/g,'$1 are')
- .replace(/\b(he|she|it|that|there|what|where|who)'s\b/g,'$1 is').replace(/\b(is|are|was|were|do|does|did)n't\b/g,'$1 not')
+const exNorm=(s,h)=>exApos(s).toLowerCase().replace(/\bcan ?not\b/g,"can't").replace(/\bwon't\b/g,'will not').replace(/\bcan't\b/g,'can not').replace(/\blet's\b/g,'let us')
+ .replace(/\b(is|are|was|were|do|does|did|have|has|had|would|could|should|must|might)n't\b/g,'$1 not').replace(/(^|\s|\w)'m\b/g,'$1 am').replace(/(^|\s|\w)'re\b/g,'$1 are').replace(/(^|\s|\w)'ve\b/g,'$1 have').replace(/(^|\s|\w)'ll\b/g,'$1 will')
+ .replace(/(^|\s|\w)'d\b/g,h&1?'$1 had':'$1 would').replace(/(^|\s)'s\b/g,h&2?'$1 has':'$1 is').replace(/\b(he|she|it|that|there|what|where|who|how|when)'s\b/g,h&2?'$1 has':'$1 is')
  .replace(/[^a-z0-9à-ÿ' ]+/g,' ').replace(/\s+/g,' ').trim();
+const exSame=(a,b)=>{for(let i=0;i<4;i++)for(let j=0;j<4;j++)if(exNorm(a,i)===exNorm(b,j))return true;return false};
+const exKey=(v,k)=>[0,1,2,3].some(h=>{const n=' '+exNorm(v,h)+' ';return k.split('|').some(g=>g.split('&').every(w=>n.includes(' '+w+' ')))});
 const exBare=s=>exApos(s).toLowerCase().replace(/[^a-z0-9à-ÿ]+/g,'');
 function exCheck(v,list){
  if(list.some(a=>/^\S(-\S)+$/.test(a)))return list.some(a=>exBare(a)===exBare(v))?1:0;
- const n=exNorm(v);if(list.some(a=>exNorm(a)===n))return 1;
+ if(list.some(a=>exSame(a,v)))return 1;
  return list.some(a=>exBare(a)===exBare(v))?2:0;
 }
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+const box=(t,h,open)=>`<details class="rd"${open?' open':''}><summary>${esc(t)}</summary><div>${h}</div></details>`;
+const artHTML=a=>box(a.open?a.h:'Ler o texto: '+a.h,a.p.map((x,i)=>`<p>${a.num?`<b class="pn">${i+1}</b>`:''}${esc(x)}</p>`).join('')+(a.help?`<h3>Word Help</h3><p class="gl">${a.help.map(([x,y])=>`<b>${esc(x)}</b> ${esc(y)}`).join('<br>')}</p>`:''),a.open);
+const dlgHTML=d=>`<div class="dlg">${d.map(([w,t])=>`<p><span class="who">${esc(w)}:</span> ${esc(t)}</p>`).join('')}</div>`;
+const star=t=>esc(t).replace(/\*(.+?)\*/g,'<b>$1</b>');
 const YES=['Isso mesmo!','Certo!','Muito bem!','É isso aí!'],NO=['Ainda não. Tente outra vez.','Quase. Olhe de novo e tente outra.','Não é essa. Tente mais uma vez.'],NOA=['Ainda não. Ouça de novo e tente outra vez.','Não é essa. Vale ouvir mais uma vez.'];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const fbHTML=(ok,t)=>`<div class="fb ${ok?'g':'r'}" role="status">${ic(ok?'ok':'x')}<span>${esc(t)}</span></div>`;
@@ -65,8 +72,9 @@ function exView(id){
  const f=exOf(id);if(!f)return go('exercicios',1);const{l,e,k}=f;quiet();
  S.last={n:l.n,id};save();
  head(l.title+' · '+e.sec,'licao-'+l.n,(k+1)+' de '+l.ex.length,(k+1)/l.ex.length);nav('exercicios');
- app.innerHTML=`<h1>${esc(e.title)}</h1><p class="ins">${esc(e.ins)}</p>
- ${e.audio&&!e.items?.some(q=>q.clip)?audBar(e.audio):''}${e.fig?`<p class="mut sm" style="margin-top:12px">Toque na figura para ampliar.</p><div class="fig"><img src="${imgURL(e.fig)}" alt="Figura da apostila, p. ${e.page}"></div>`:''}${e.passage?`<div class="pass">${esc(e.passage)}</div>`:''}
+ app.innerHTML=`<h1>${esc(e.title)}</h1><p class="ins">${star(e.ins)}</p>
+ ${e.audio&&!e.items?.some(q=>q.clip)?audBar(e.audio):''}${e.fig?`<p class="mut sm" style="margin-top:12px">Toque na figura para ampliar.</p><div class="fig"><img src="${imgURL(e.fig)}" alt="Figura da apostila, p. ${e.page}"></div>`:''}${e.passage?`<div class="pass">${esc(e.passage)}</div>`:''}${e.intro?`<p class="mut" style="margin-top:12px">${esc(e.intro)}</p>`:''}${e.art?artHTML(e.art):''}${e.dialog?box('Ler o diálogo modelo',dlgHTML(e.dialog)):''}
+ ${e.groups?`<div class="grp">${e.groups.map(([t,l])=>`<div><h3>${esc(t)}</h3>${l.map(x=>`<p>${star(x)}</p>`).join('')}</div>`).join('')}</div>`:''}${e.model?`<div class="key"><b>Model:</b> ${esc(e.model)}</div>`:''}${e.parts?`<div class="pass">${e.parts.map(([t,x],i)=>`<p style="padding:5px 0"><b>${i+1}. ${esc(t)}</b><br>${esc(x)}</p>`).join('')}</div>`:''}
  <div id="bd"></div><div id="fim"></div>
  <div class="pg">${k?`<button class="sec" id="pv">${ic('back')}Anterior</button>`:''}${k<l.ex.length-1?`<button class="sec" id="nx">Pular${ic('next')}</button>`:''}</div>
  <p style="text-align:center;margin-top:8px"><button class="lnk" id="vb">Ver na apostila, p. ${e.page}</button></p>`;
@@ -82,14 +90,14 @@ function exView(id){
    record(e.id,free?null:r,free?null:n,Object.keys(texts).length?texts:null);
    const nx=l.ex[k+1];
    $('#fim').innerHTML=`<div class="done"><h2>${free?'Exercício concluído':all?'Tudo certo de primeira!':'Exercício concluído'}</h2>
-   <p style="margin-top:6px">${free?(cloudOK?'O professor pode ler o que você escreveu.':'Leia em voz alta o que você escreveu.'):`Você acertou ${r} de ${n} na primeira tentativa.`}${!free&&r<n*.7?' Vale refazer: a repetição fixa o conteúdo.':''}</p>
+   <p style="margin-top:6px">${free?(cloudOK?'O professor pode ler o que você escreveu.':'Leia em voz alta o que você escreveu.')+(e.chk?' Confira se não faltou: '+esc(e.chk.join('; '))+'.':''):`Você acertou ${r} de ${n} na primeira tentativa.`}${!free&&r<n*.7?' Vale refazer: a repetição fixa o conteúdo.':''}</p>
    ${!all&&!free&&e.tip?`<div class="key"><b>Para lembrar:</b> ${esc(e.tip)}<br><button class="lnk" id="gr">Rever a explicação na p. ${e.gram}</button></div>`:''}
    <div class="row"><button class="sec" id="rd">${ic('redo')}Refazer</button>${nx?`<button id="go2">Próximo${ic('next')}</button>`:`<button id="go2">${l.rec?'Gravar minha voz':'Voltar à lista'}${ic('next')}</button>`}</div></div>`;
    $('#rd').onclick=()=>{exView(id);scrollTo(0,0)};$('#go2').onclick=()=>nx?go('ex-'+nx.id,1):go(l.rec?'gravar-'+l.rec.id:'licao-'+l.n);
    if($('#gr'))$('#gr').onclick=()=>go('livro-'+e.gram);
    if($('#nx'))$('#nx').remove();
    $('#fim').scrollIntoView({behavior:'smooth',block:'center'})}};
- ({list:exList,match:exMatch,bank:exBank,seq:exSeq,build:exBuild,fix:exFix})[e.type]($('#bd'),api);
+ ({list:exList,match:exMatch,bank:exBank,seq:exSeq,build:exBuild,fix:exFix,cloze:exCloze})[e.type]($('#bd'),api);
 }
 /* Marcar, escrever e escrita livre, um item embaixo do outro */
 function exList(root,{e,mark,fin,texts}){
@@ -98,25 +106,25 @@ function exList(root,{e,mark,fin,texts}){
   const g='<span class="bl">&nbsp;</span>',punct=/^[.,?!]/.test(q.post||'');let s;
   if(q.pre!=null)s=(q.pre||q.post)?`${esc(q.pre)} ${q.ops&&!q.post?'':g}${punct?'':' '}${esc(q.post||'')}`:'';
   else if(q.bad)s=`<span class="bad">✗ ${esc(q.bad)}</span>`;
-  else s=(q.who?`<span class="who">${esc(q.who)}:</span> `:'')+esc(q.t).replace(/___/g,g);
+  else s=(q.who?`<span class="who">${esc(q.who)}:</span> `:'')+star(q.t).replace(/___/g,g);
   if(q.pre!=null&&q.ops&&!q.post)s=esc(q.pre);
   const old=q.free&&S.txt[e.id]?S.txt[e.id][j]||'':'';
-  return `<div class="q" data-j="${j}">${q.clock?clockSVG(...q.clock):''}<div class="st"><span class="no">${j+1}.</span> ${s}${q.clip?` <button class="sec cl" style="min-height:46px">${ic('sound')}Ouvir</button>`:''}</div>${q.hint?`<p class="mut sm">${esc(q.hint)}</p>`:''}
+  return `<div class="q" data-j="${j}">${q.ctx?`<p class="mut">${esc(q.ctx).replace(/___/g,g)}</p>`:''}${q.clock?clockSVG(...q.clock):''}<div class="st">${N>1?`<span class="no">${j+1}.</span> `:''}${s}${q.clip?` <button class="sec cl" style="min-height:46px">${ic('sound')}Ouvir</button>`:''}</div>${q.hint?`<p class="mut sm">${esc(q.hint)}</p>`:''}
   ${q.ops?`<div class="ops">${q.ops.map(o=>`<button class="op" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`:
-   q.free?`<div class="wr ta"><textarea aria-label="Sua resposta ${j+1}" placeholder="${q.tr?'Escreva em português':'Escreva em inglês'}" id="t${j}">${esc(old)}</textarea><button class="sec cf">${q.tr?'Ver tradução sugerida':'Pronto'}</button></div>`:
+   q.free?`<div class="wr ta${q.big?' big':''}"><textarea aria-label="Sua resposta ${j+1}" placeholder="${q.tr?'Escreva em português':'Escreva em inglês'}" id="t${j}">${esc(old)}</textarea><button class="sec cf">${q.tr?'Ver tradução sugerida':'Pronto'}</button></div>`:
    `<div class="wr"><input id="t${j}" aria-label="Sua resposta ${j+1}" placeholder="${q.pt?'Escreva aqui':'Escreva em inglês'}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="sentences"><button class="sec cf">Conferir</button></div>`}
   <div class="r"></div></div>`}).join('');
  root.querySelectorAll('.q').forEach(d=>{const j=+d.dataset.j,q=e.items[j],R=d.querySelector('.r');
   const say=(o,t,x='')=>{d.classList.toggle('good',!!o);d.classList.toggle('wrong',!o);R.innerHTML=fbHTML(o,t)+x};
   const cl=d.querySelector('.cl');if(cl)cl.onclick=()=>clip(q.clip);
   d.querySelectorAll('.op').forEach(b=>b.onclick=()=>{if(ok[j])return;const r=b.dataset.v===q.a;mark(j,r);b.classList.add(r?'g':'r');b.disabled=true;
-   if(r){ok[j]=1;d.querySelectorAll('.op').forEach(x=>x.disabled=true);say(1,pick(YES));done()}else say(0,pick(e.audio?NOA:NO))});
+   if(r){ok[j]=1;d.querySelectorAll('.op').forEach(x=>x.disabled=true);say(1,pick(YES)+(q.why?' '+q.why:''));done()}else say(0,pick(e.audio?NOA:NO))});
   const c=d.querySelector('.cf'),t=d.querySelector('input,textarea');if(!c)return;
   let miss=0;
   const conf=()=>{const v=t.value.trim();if(!v){t.focus();return}
-   if(q.free){texts[j]=v;mark(j,1);ok[j]=1;R.innerHTML=`<div class="key">${q.tr?'Tradução sugerida':'Um exemplo'}: <b>${esc(q.a[0])}</b>${q.tr?'<br><span class="sm">A sua pode ser diferente. Compare o sentido.</span>':'<br><span class="sm">Aqui não tem certo ou errado: vale a sua informação.</span>'}</div>`;return done()}
-   if(ok[j])return;const r=exCheck(v,q.a);mark(j,r===1);
-   if(r===1){ok[j]=1;t.disabled=true;c.remove();say(1,pick(YES)+(exBare(v)===exBare(q.a[0])?'':' Também dá para dizer: '+q.a[0]));return done()}
+   if(q.free){texts[j]=v;mark(j,1);ok[j]=1;if(!q.a.length||q.key||q.big){R.innerHTML=q.a.length?`<div class="key">${q.big?'Um exemplo':'Resposta do livro'}: <b>${esc(q.a[0])}</b><br><span class="sm">${q.big?'O seu texto pode ser bem diferente.':'A sua pode ter outras palavras. Compare a ideia.'}</span></div>`:'<div class="key">Anotado. Agora leia em voz alta.</div>';return done()}R.innerHTML=`<div class="key">${q.tr?'Tradução sugerida':'Um exemplo'}: <b>${esc(q.a[0])}</b>${q.tr?'<br><span class="sm">A sua pode ser diferente. Compare o sentido.</span>':'<br><span class="sm">Aqui não tem certo ou errado: vale a sua informação.</span>'}</div>`;return done()}
+   if(ok[j])return;const kw=q.k&&exKey(v,q.k),r=kw?1:exCheck(v,q.a);mark(j,r===1);
+   if(r===1){ok[j]=1;t.disabled=true;c.remove();say(1,pick(YES)+(exBare(v)===exBare(q.a[0])?'':(kw?' Resposta do livro: ':' Também dá para dizer: ')+q.a[0]));return done()}
    miss++;say(0,r===2?"Falta pouco: confira o apóstrofo (') e os espaços.":pick(e.audio?NOA:NO),miss>=1?'<button class="lnk vr">Ver resposta</button>':'');
    const vr=R.querySelector('.vr');if(vr)vr.onclick=()=>{ok[j]=1;t.disabled=true;c.remove();d.classList.remove('wrong');R.innerHTML=`<div class="key">Resposta: <b>${esc(q.a[0])}</b></div>`;done()}};
   c.onclick=conf;if(t.tagName==='INPUT')t.onkeydown=v=>{if(v.key==='Enter'){v.preventDefault();conf()}}});
@@ -125,20 +133,20 @@ function exList(root,{e,mark,fin,texts}){
 function exMatch(root,{e,mark,fin}){
  let j=0,lock=false;const ops=e.ops,grid=e.grid||ops.every(o=>o.img);
  root.innerHTML=`<div class="ask" id="aw"><div class="in" id="ask"></div><div id="mf"></div></div><div class="${ops.some(o=>o.img)?'grid':'list'}">${ops.map((o,i)=>`<button class="tile" data-i="${i}">${o.img?`<img src="${imgURL(o.img)}" alt="${esc(o.t||'Imagem '+o.v)}" loading="lazy">`:''}${o.t?`<span>${esc(o.t)}</span>`:''}</button>`).join('')}</div>`;
- const ask=auto=>{const q=e.items[j];$('#ask').innerHTML=q?`${q.clip?`<button class="pl" id="pc" aria-label="Ouvir a palavra">${ic('sound')}</button>`:''}<div class="w">${q.t?esc(q.t):'Qual palavra você ouviu?'}<small>${j+1} de ${e.items.length}${q.clip?' · toque no som para ouvir':''}</small></div>`:'';
+ const ask=auto=>{const q=e.items[j];$('#ask').innerHTML=q?`${q.clip?`<button class="pl" id="pc" aria-label="Ouvir a palavra">${ic('sound')}</button>`:''}<div class="w">${q.t?esc(q.t):ops.some(o=>/ .* /.test(o.t||''))?'Qual você ouviu?':'Qual palavra você ouviu?'}<small>${j+1} de ${e.items.length}${q.clip?' · toque no som para ouvir':''}</small></div>`:'';
   if(q&&q.clip){$('#pc').onclick=()=>clip(q.clip);if(auto)clip(q.clip)}};
  ask(false);
  root.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{const q=e.items[j];if(!q||lock||b.classList.contains('g'))return;const o=ops[+b.dataset.i],r=o.v===q.a;mark(j,r);
   root.querySelectorAll('.tile.r').forEach(x=>x.classList.remove('r','shk'));
   if(!r){b.classList.add('r','shk');$('#mf').innerHTML=fbHTML(0,q.clip?pick(NOA):pick(NO));return}
-  b.classList.add('g');b.insertAdjacentHTML('afterbegin',`<i class="bd" style="font-style:normal">${j+1}</i>`);$('#mf').innerHTML=fbHTML(1,(q.t?q.t+(o.t?' = '+o.t:''):q.a)+'. '+pick(YES));
+  b.classList.add('g');b.insertAdjacentHTML('afterbegin',`<i class="bd" style="font-style:normal">${j+1}</i>`);$('#mf').innerHTML=fbHTML(1,(q.t?q.t+(o.t?(q.q?': ':' = ')+o.t:''):q.a).replace(/[.?!]$/,'')+'. '+pick(YES));
   j++;if(j>=e.items.length){$('#ask').style.display='none';$('#aw').style.position='static';return fin(e.items.length)}
   lock=true;setTimeout(()=>{lock=false;if(document.contains(b))ask(true)},750)});
 }
 /* Completar com as palavras do quadro */
 function exBank(root,{e,mark,fin}){
  const G=[];const L=e.lines.map(([w,t])=>`<p>${w?`<span class="who">${esc(w)}:</span> `:''}${t.split(/(\{.*?\})/).map(x=>x[0]==='{'?(G.push(x.slice(1,-1)),`<button class="tok gap" data-g="${G.length-1}">&nbsp;</button>`):esc(x)).join('')}</p>`).join('');
- root.innerHTML=`<div class="dlg">${L}</div><div class="bank"><div id="bf" class="sm mut">Toque na palavra que completa o espaço amarelo.</div><div class="ops">${e.bank.map(w=>`<button class="op" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>`;
+ root.innerHTML=`${e.gloss?box('Ver o significado das expressões',`<p class="gl">${e.gloss.map(([x,y])=>`<b>${esc(x)}</b> ${esc(y)}`).join('<br>')}</p>`):''}<div class="dlg">${L}</div><div class="bank"><div id="bf" class="sm mut">Toque na palavra que completa o espaço amarelo.</div><div class="ops">${e.bank.map(w=>`<button class="op" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div></div>`;
  const gs=[...root.querySelectorAll('.gap')],ok={};let cur=0;
  const sel=i=>{cur=i;gs.forEach((g,k)=>g.classList.toggle('on',k===i))};sel(0);
  gs.forEach((g,i)=>g.onclick=()=>{if(!ok[i])sel(i)});
@@ -150,11 +158,25 @@ function exBank(root,{e,mark,fin}){
 }
 /* Colocar as falas em ordem */
 function exSeq(root,{e,mark,fin}){
- let n=1;root.innerHTML=`<div id="sf" style="min-height:44px"><p class="mut" style="margin-top:12px">Qual é a primeira fala?</p></div><div class="list">${e.items.map((q,i)=>`<button class="tile" data-i="${i}"><span>${esc(q.t)}</span></button>`).join('')}</div>`;
+ let n=1;root.innerHTML=`<div id="sf" style="min-height:44px"><p class="mut" style="margin-top:12px">${e.what?'O que aconteceu primeiro?':'Qual é a primeira fala?'}</p></div><div class="list">${e.items.map((q,i)=>`<button class="tile" data-i="${i}"><span>${esc(q.t)}</span></button>`).join('')}</div>`;
  root.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(b.classList.contains('g'))return;const r=e.items[+b.dataset.i].n===n;mark(n,r);root.querySelectorAll('.r').forEach(x=>x.classList.remove('r','shk'));
-  if(!r){b.classList.add('r','shk');$('#sf').innerHTML=fbHTML(0,`Essa não é a fala ${n}. Ouça de novo.`);return}
+  if(!r){b.classList.add('r','shk');$('#sf').innerHTML=fbHTML(0,e.what?`Esse não é o acontecimento ${n}. Confira no texto.`:`Essa não é a fala ${n}. Ouça de novo.`);return}
   b.classList.add('g');b.insertAdjacentHTML('afterbegin',`<i class="bd" style="font-style:normal">${n}</i>`);n++;
-  $('#sf').innerHTML=n>e.items.length?'':fbHTML(1,`${pick(YES)} E qual é a fala ${n}?`);if(n>e.items.length)fin(e.items.length)});
+  $('#sf').innerHTML=n>e.items.length?'':fbHTML(1,e.what?`${pick(YES)} E depois?`:`${pick(YES)} E qual é a fala ${n}?`);if(n>e.items.length)fin(e.items.length)});
+}
+/* Texto com espaços para escrever */
+function exCloze(root,{e,mark,fin}){
+ const G=[],ok={};root.innerHTML=`<div class="clz">${e.mh?`<p class="mh">${esc(e.mh)}</p>`:''}${e.text.map(t=>`<p>${t.split(/(\{.*?\})/).map(x=>{if(x[0]!=='{')return star(x);const[a,h]=x.slice(1,-1).split('|'),i=G.push([a,h||''])-1;return`<span class="cg" data-i="${i}"><span class="ng"><b>${i+1}</b><input id="t${i}" size="${Math.min(22,Math.max(7,a.length+1))}" aria-label="Espaço ${i+1}${h?': '+esc(h):''}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off"></span>${h?`<i>(${esc(h)})</i>`:''}</span>`}).join('')}</p>`).join('')}</div>
+ <div id="cr"></div><button class="full" id="cc" style="margin-top:14px">Conferir</button>`;
+ const S=[...root.querySelectorAll('.cg')],inp=i=>S[i].querySelector('input'),left=()=>G.map((_,i)=>i).filter(i=>!ok[i]);
+ const put=(i,shown)=>{ok[i]=1;const t=inp(i);if(shown)t.value=G[i][0];t.disabled=true;S[i].classList.remove('w');S[i].classList.add(shown?'s':'g')};
+ S.forEach((d,i)=>{const t=inp(i);t.oninput=()=>d.classList.remove('w');t.onkeydown=v=>{if(v.key==='Enter'){v.preventDefault();const n=left().find(j=>j>i);n!=null?inp(n).focus():$('#cc').click()}}});
+ const end=()=>{if(left().length)return;$('#cr').innerHTML='';$('#cc').remove();fin(G.length)};
+ $('#cc').onclick=()=>{const L=left(),f=L.filter(i=>inp(i).value.trim());if(!f.length){inp(L[0]).focus();$('#cr').innerHTML='<p class="msg">Escreva pelo menos uma resposta e toque em Conferir.</p>';return}
+  let bad=0;f.forEach(i=>{const r=exCheck(inp(i).value.trim(),[G[i][0]])===1;mark(i,r);if(r)put(i);else{bad++;S[i].classList.add('w')}});
+  if(!left().length)return end();const e0=left().length-bad;
+  $('#cr').innerHTML=fbHTML(!bad,bad?`${bad===1?'Uma resposta ainda não está certa':bad+' respostas ainda não estão certas'}. Tente outra vez.${e0?` ${e0===1?'Falta um espaço':'Faltam '+e0+' espaços'}.`:''}`:`Tudo certo até aqui. ${e0===1?'Falta um espaço':'Faltam '+e0+' espaços'}.`)+(bad?'<button class="lnk" id="cv2">Ver as respostas que errei</button>':'');
+  if($('#cv2'))$('#cv2').onclick=()=>{S.forEach((d,i)=>{if(d.classList.contains('w'))put(i,1)});$('#cr').innerHTML='';end()}};
 }
 /* Montar a frase */
 function exBuild(root,{e,mark,fin}){
@@ -192,18 +214,18 @@ function wordsView(n){
  preAud(l.words.filter(w=>w.clip).map(w=>w.clip[0]));
  const known=()=>l.words.filter(w=>S.words[wkey(n,w)]).length;
  app.innerHTML=`<div class="tabs" role="tablist"><button role="tab" id="t1" aria-selected="true">Treinar</button><button role="tab" id="t2" aria-selected="false">Ver a lista</button></div><div id="wv"></div>`;
- const vis=(w,big)=>w.img?`<img class="im${/^(02a|07a|15a)/.test(w.img)?' ct':''}" src="${imgURL(w.img)}" alt="">`:w.sw&&w.sw!=='#num'?`<div class="big" style="background:${w.sw};${w.sw==='#FFFFFF'?'border-bottom:1px solid var(--line)':''}"></div>`:`<div class="big">${esc(big)}</div>`;
+ const vis=(w,big)=>w.img?`<img class="im${/^(02a|07a|15a)/.test(w.img)?' ct':''}" src="${imgURL(w.img)}" alt="">`:w.df?`<div class="big def">${esc(w.df)}</div>`:w.sw&&w.sw!=='#num'?`<div class="big" style="background:${w.sw};${w.sw==='#FFFFFF'?'border-bottom:1px solid var(--line)':''}"></div>`:`<div class="big">${esc(big)}</div>`;
  const card=()=>{const w=Q[i];
   if(!w){if(again.length){Q=again;again=[];i=0;return card()}
    practiced();$('#wv').innerHTML=`<div class="done"><h2>Você passou por todas as palavras</h2><p style="margin-top:6px">${known()} de ${l.words.length} já aprendidas nesta lesson. Volte daqui a uns três dias: rever com intervalo ajuda a fixar.</p><div class="row"><button class="sec" id="wr">${ic('redo')}Treinar de novo</button><button id="wx">Fazer os exercícios${ic('next')}</button></div></div>`;
    $('#wr').onclick=()=>{Q=shuffle(l.words);i=0;card()};$('#wx').onclick=()=>go('ex-'+(nextEx(l)||l.ex[0]).id);return}
-  $('#wv').innerHTML=`<p class="mut">Palavra ${Math.min(i+1,Q.length)} de ${Q.length}. Você sabe como se diz em inglês?</p><div class="card">${vis(w,w.pt)}<div class="bx" id="cb"><button class="full" id="sh">Mostrar em inglês</button></div></div>`;
-  $('#sh').onclick=()=>{$('#cb').innerHTML=`<div class="en">${esc(w.en)}</div><div class="pt" id="pt">${w.img||(w.sw&&w.sw!=='#num')?'<button class="lnk" id="tr">Ver a tradução</button>':esc(w.pt)}</div>
+  $('#wv').innerHTML=`<p class="mut">Palavra ${Math.min(i+1,Q.length)} de ${Q.length}. ${w.df?'Qual palavra tem este significado?':'Você sabe como se diz em inglês?'}</p><div class="card">${vis(w,w.pt)}<div class="bx" id="cb"><button class="full" id="sh">${w.df?'Mostrar a palavra':'Mostrar em inglês'}</button></div></div>`;
+  $('#sh').onclick=()=>{$('#cb').innerHTML=`<div class="en">${esc(w.en)}</div><div class="pt" id="pt">${w.img||w.df||(w.sw&&w.sw!=='#num')?'<button class="lnk" id="tr">Ver a tradução</button>':esc(w.pt)}</div>
    <button class="sec" style="margin:12px 0 18px" id="hr">${ic('sound')}Ouvir e repetir</button><div class="row"><button class="sec" id="n0">Ainda não sei</button><button id="n1">Já sei</button></div>`;
    if($('#tr'))$('#tr').onclick=()=>{$('#pt').textContent=w.pt};
    if(w.clip){$('#hr').onclick=()=>clip(w.clip);clip(w.clip)}else $('#hr').remove();
    $('#n0').onclick=()=>{delete S.words[wkey(n,w)];again.push(w);i++;save();card()};$('#n1').onclick=()=>{S.words[wkey(n,w)]=1;i++;save();card()}}};
- const list=()=>{$('#wv').innerHTML=l.words.map((w,k)=>`<div class="wl">${w.clip?`<button class="sec" data-k="${k}" aria-label="Ouvir ${esc(w.en)}">${ic('sound')}</button>`:''}<div class="g"><b>${esc(w.en)}</b><span class="mut">${esc(w.pt)}</span></div>${S.words[wkey(n,w)]?`<span class="ck d">${ic('ok')}</span>`:''}</div>`).join('');
+ const list=()=>{$('#wv').innerHTML=l.words.map((w,k)=>`<div class="wl">${w.clip?`<button class="sec" data-k="${k}" aria-label="Ouvir ${esc(w.en)}">${ic('sound')}</button>`:''}<div class="g"><b>${esc(w.en)}</b>${w.df?`<span>${esc(w.df)}</span>`:''}<span class="mut">${esc(w.pt)}</span></div>${S.words[wkey(n,w)]?`<span class="ck d">${ic('ok')}</span>`:''}</div>`).join('');
   $('#wv').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>clip(l.words[+b.dataset.k].clip))};
  $('#t1').onclick=()=>{$('#t1').setAttribute('aria-selected',true);$('#t2').setAttribute('aria-selected',false);card()};$('#t2').onclick=()=>{$('#t2').setAttribute('aria-selected',true);$('#t1').setAttribute('aria-selected',false);sndStop();list()};
  card();

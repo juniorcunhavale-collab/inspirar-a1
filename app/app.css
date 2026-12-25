@@ -101,3 +101,14 @@ audio{width:100%;margin-top:10px}
 .steps{counter-reset:s;padding:0;margin:18px 0;list-style:none}.steps li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}.steps li::before{content:counter(s);width:44px;height:44px;border-radius:12px;background:var(--b);color:#fff;font-weight:800;display:grid;place-items:center;font-size:19px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.card .im{max-height:360px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Leitura, quadros e textos com espaços (A2 e B1) */
+.rd{margin-top:14px;border:1.5px solid var(--line);border-radius:var(--r);background:#fff}.rd summary{font-weight:700;color:var(--b);min-height:50px;padding:13px 16px;cursor:pointer}.rd>div{padding:0 16px 14px}.rd p{font-size:18px;line-height:1.6;padding:6px 0}.rd h3{margin:10px 0 2px}.rd .gl{font-size:17px;line-height:1.9}.pn{color:var(--b2);margin-right:7px}
+.grp{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:16px}.grp>div{background:var(--soft);border-radius:var(--r);padding:14px 16px}.grp>div+div{background:var(--yl)}.grp p{padding:4px 0;font-size:17px}
+.big.def{font-size:21px;line-height:1.4;padding:30px 24px;font-weight:600}
+.wr.big textarea{min-height:190px}
+.clz{margin-top:16px;background:var(--soft);border-radius:var(--r);padding:16px}.clz p{font-size:18px;line-height:2.5}.clz .mh{font-weight:700;color:var(--b);line-height:1.5;border-bottom:1.5px solid var(--line);padding-bottom:8px;margin-bottom:6px}
+.ng{white-space:nowrap}.cg b{color:var(--b2);font-size:14px;margin-right:4px}.cg input{display:inline-block;width:auto;max-width:min(62vw,250px);min-height:42px;padding:4px 8px;font-size:17px;border-radius:9px;margin:2px 0}.cg i{color:var(--mut);font-size:15.5px;margin-left:5px;white-space:normal}
+.cg.g input{border-color:var(--ok);background:var(--okl);color:var(--ok);font-weight:700;opacity:1}.cg.w input{border-color:var(--no);background:var(--nol)}.cg.s input{border-color:var(--y);background:var(--yl);color:var(--ink);font-weight:700;opacity:1}
+.mtag{display:inline-block;background:var(--y);color:#2C2203;font-weight:700;font-size:15px;border-radius:99px;padding:3px 13px;margin-bottom:10px}
+.mods{display:flex;gap:8px;margin:10px 0 4px}.mods button{flex:1;padding-left:6px;padding-right:6px}
