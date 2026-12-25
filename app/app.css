@@ -112,3 +112,8 @@ audio{width:100%;margin-top:10px}
 .cg.g input{border-color:var(--ok);background:var(--okl);color:var(--ok);font-weight:700;opacity:1}.cg.w input{border-color:var(--no);background:var(--nol)}.cg.s input{border-color:var(--y);background:var(--yl);color:var(--ink);font-weight:700;opacity:1}
 .mtag{display:inline-block;background:var(--y);color:#2C2203;font-weight:700;font-size:15px;border-radius:99px;padding:3px 13px;margin-bottom:10px}
 .mods{display:flex;gap:8px;margin:10px 0 4px}.mods button{flex:1;padding-left:6px;padding-right:6px}
+
+/* Escolha do nível */
+button.mtag{display:inline-flex;min-height:44px;padding:6px 8px 6px 15px;gap:10px}.mtag>span{background:#fff;border-radius:99px;padding:3px 11px;font-size:14px;color:var(--b)}
+.lvs{display:grid;gap:12px;margin-top:20px}.lv{background:#fff;color:var(--ink);border:1.5px solid #9DB0B8;border-radius:var(--r);padding:16px 14px;justify-content:flex-start;text-align:left;gap:14px;font-weight:400}.lv .g{flex:1}.lv b{display:block;font-size:18px}.lv .mut{display:block}.lv .tag{margin:8px 6px 0 0}
+.lv .ln{flex:none;width:58px;height:58px;border-radius:12px;display:grid;place-items:center;background:var(--b);color:#fff;font-weight:800;font-size:21px}.lv[aria-current] .tag:not(.y){background:#fff}.lv[aria-current]{border:2px solid var(--b);background:var(--soft)}
