@@ -6,6 +6,8 @@ const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let EX=null;
 const KID=()=>MOD==='k1'||MOD==='pk';
+/* Adultos e Teens: uma tentativa por item. Errou, fica marcado como errado, aparece a resposta certa e o resultado sai no final. Kids e Pré-Kids continuam podendo tentar de novo. */
+const UMA=()=>!KID();
 const imgURL=k=>'img/'+MOD+'/'+(EX.img[k]||k)+'.webp',audURL=i=>'../'+({k1:'kids-a1',pk:'pre-kids'}[MOD]||MOD)+'/'+i+'/audio.mp3';
 const lessonOf=n=>EX.lessons.find(l=>String(l.n)===String(n));
 function exOf(id){for(const l of EX.lessons){const k=l.ex.findIndex(e=>e.id===id);if(k>=0)return{l,e:l.ex[k],k}}return null}
@@ -64,6 +66,7 @@ const dlgHTML=d=>`<div class="dlg">${d.map(([w,t])=>`<p><span class="who">${esc(
 const star=t=>esc(t).replace(/\*(.+?)\*/g,'<b>$1</b>');
 const YES=['Isso mesmo!','Certo!','Muito bem!','É isso aí!'],NO=['Ainda não. Tente outra vez.','Quase. Olhe de novo e tente outra.','Não é essa. Tente mais uma vez.'],NOA=['Ainda não. Ouça de novo e tente outra vez.','Não é essa. Vale ouvir mais uma vez.'];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const NAO=['Não foi dessa vez.','Essa não.','Não é essa.'],cert=a=>`<div class="key">Resposta certa: <b>${esc(a)}</b></div>`;
 const fbHTML=(ok,t)=>`<div class="fb ${ok?'g':'r'}" role="status">${ic(ok?'ok':'x')}<span>${esc(t)}</span></div>`;
 function clockSVG(h,m){const P=(a,r)=>[60+r*Math.sin(a),60-r*Math.cos(a)].map(x=>x.toFixed(1)),H=(h%12+m/60)*Math.PI/6,Mn=m*Math.PI/30;let s='';
  for(let i=1;i<=12;i++){const [x,y]=P(i*Math.PI/6,42);s+=`<text x="${x}" y="${+y+4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#17303A">${i}</text>`}
@@ -91,11 +94,11 @@ function exView(id){
   fin(n,free){
    if($('#fim').innerHTML)return;N=n;const r=Object.values(first).filter(Boolean).length,all=r===n;
    record(e.id,free?null:r,free?null:n,Object.keys(texts).length?texts:null);
-   const nx=l.ex[k+1];
-   $('#fim').innerHTML=`<div class="done">${KID()?`<div class="yay"><img src="${imgURL(k%2?'liv':'leo')}" alt=""><span aria-label="Estrelas">${[.01,.6,.95].map(x=>`<i class="${free||r/n>=x?'on':''}">★</i>`).join('')}</span></div>`:''}<h2>${free?'Exercício concluído':all?'Tudo certo de primeira!':'Exercício concluído'}</h2>
-   <p style="margin-top:6px">${free?(cloudOK?'O professor pode ler o que você escreveu.':'Leia em voz alta o que você escreveu.')+(e.chk?' Confira se não faltou: '+esc(e.chk.join('; '))+'.':''):`Você acertou ${r} de ${n} na primeira tentativa.`}${!free&&r<n*.7?MOD==='pk'?' Brinquem de novo juntos: repetir ajuda.':' Vale refazer: a repetição fixa o conteúdo.':''}</p>
+   const nx=l.ex[k+1],u=UMA()&&!free,p=r/n;
+   $('#fim').innerHTML=`<div class="done${u?' u':''}">${KID()?`<div class="yay"><img src="${imgURL(k%2?'liv':'leo')}" alt=""><span aria-label="Estrelas">${[.01,.6,.95].map(x=>`<i class="${free||r/n>=x?'on':''}">★</i>`).join('')}</span></div>`:''}${u?`<div class="res ${p>=.8?'a':p>=.6?'b':'c'}"><b>${r}</b><span>de ${n}</span></div>`:''}<h2>${u?(all?'Excelente!':p>=.8?'Muito bom!':p>=.6?'Bom!':'Você pode melhorar'):free?'Exercício concluído':all?'Tudo certo de primeira!':'Exercício concluído'}</h2>
+   <p style="margin-top:6px">${free?(cloudOK?'O professor pode ler o que você escreveu.':'Leia em voz alta o que você escreveu.')+(e.chk?' Confira se não faltou: '+esc(e.chk.join('; '))+'.':''):u?(all?'Você acertou tudo.':`Você acertou ${r} de ${n}. ${p>=.6?'Se quiser, repita para tentar acertar tudo.':'Reveja as respostas certas e tente de novo.'}`):`Você acertou ${r} de ${n} na primeira tentativa.`}${!u&&!free&&r<n*.7?MOD==='pk'?' Brinquem de novo juntos: repetir ajuda.':' Vale refazer: a repetição fixa o conteúdo.':''}</p>
    ${!all&&!free&&e.tip?`<div class="key"><b>Para lembrar:</b> ${esc(e.tip)}<br><button class="lnk" id="gr">Rever a explicação na p. ${e.gram}</button></div>`:''}
-   <div class="row"><button class="sec" id="rd">${ic('redo')}Refazer</button>${nx?`<button id="go2">Próximo${ic('next')}</button>`:`<button id="go2">${l.rec?'Gravar minha voz':'Voltar à lista'}${ic('next')}</button>`}</div></div>`;
+   <div class="row"><button class="sec" id="rd">${ic('redo')}${u&&!all?'Tentar de novo':'Refazer'}</button>${nx?`<button id="go2">Próximo${ic('next')}</button>`:`<button id="go2">${l.rec?'Gravar minha voz':'Voltar à lista'}${ic('next')}</button>`}</div></div>`;
    $('#rd').onclick=()=>{exView(id);scrollTo(0,0)};$('#go2').onclick=()=>nx?go('ex-'+nx.id,1):go(l.rec?'gravar-'+l.rec.id:'licao-'+l.n);
    if($('#gr'))$('#gr').onclick=()=>go('livro-'+e.gram);
    if($('#nx'))$('#nx').remove();
@@ -123,13 +126,14 @@ function exList(root,{e,mark,fin,texts}){
   const say=(o,t,x='')=>{d.classList.toggle('good',!!o);d.classList.toggle('wrong',!o);R.innerHTML=fbHTML(o,t)+x};
   const cl=d.querySelector('.cl');if(cl)cl.onclick=()=>clip(q.clip);
   d.querySelectorAll('.op').forEach(b=>b.onclick=()=>{if(ok[j])return;const r=!!q.any||b.dataset.v===q.a;mark(j,r);b.classList.add(r?'g':'r');b.disabled=true;
-   if(r){ok[j]=1;d.querySelectorAll('.op').forEach(x=>x.disabled=true);say(1,(q.any?'Muito bem! Agora diga em voz alta.':pick(YES))+(q.why?' '+q.why:''));done()}else say(0,pick(e.audio?NOA:NO))});
+   if(r){ok[j]=1;d.querySelectorAll('.op').forEach(x=>x.disabled=true);say(1,(q.any?'Muito bem! Agora diga em voz alta.':pick(YES))+(q.why?' '+q.why:''));done()}else if(UMA()){ok[j]=1;d.querySelectorAll('.op').forEach(x=>{x.disabled=true;if(x.dataset.v===q.a)x.classList.add('g')});say(0,pick(NAO)+' A resposta certa está em verde.'+(q.why?' '+q.why:''));done()}else say(0,pick(e.audio?NOA:NO))});
   const c=d.querySelector('.cf'),t=d.querySelector('input,textarea');if(!c)return;
   let miss=0;
   const conf=()=>{const v=t.value.trim();if(!v){t.focus();return}
    if(q.free){texts[j]=v;mark(j,1);ok[j]=1;if(!q.a.length||q.key||q.big){R.innerHTML=q.a.length?`<div class="key">${q.big?'Um exemplo':'Resposta do livro'}: <b>${esc(q.a[0])}</b><br><span class="sm">${q.big?'O seu texto pode ser bem diferente.':'A sua pode ter outras palavras. Compare a ideia.'}</span></div>`:'<div class="key">Anotado. Agora leia em voz alta.</div>';return done()}R.innerHTML=`<div class="key">${q.tr?'Tradução sugerida':'Um exemplo'}: <b>${esc(q.a[0])}</b>${q.tr?'<br><span class="sm">A sua pode ser diferente. Compare o sentido.</span>':'<br><span class="sm">Aqui não tem certo ou errado: vale a sua informação.</span>'}</div>`;return done()}
    if(ok[j])return;const kw=q.k&&exKey(v,q.k),r=kw?1:exCheck(v,q.a);mark(j,r===1);
    if(r===1){ok[j]=1;t.disabled=true;c.remove();say(1,pick(YES)+(exBare(v)===exBare(q.a[0])?'':(kw?' Resposta do livro: ':' Também dá para dizer: ')+q.a[0]));return done()}
+   if(UMA()){ok[j]=1;t.disabled=true;c.remove();say(0,r===2?"Faltou pouco: era só o apóstrofo (') ou o espaço.":pick(NAO),cert(q.a[0]));return done()}
    miss++;say(0,r===2?"Falta pouco: confira o apóstrofo (') e os espaços.":pick(e.audio?NOA:NO),miss>=1?'<button class="lnk vr">Ver resposta</button>':'');
    const vr=R.querySelector('.vr');if(vr)vr.onclick=()=>{ok[j]=1;t.disabled=true;c.remove();d.classList.remove('wrong');R.innerHTML=`<div class="key">Resposta: <b>${esc(q.a[0])}</b></div>`;done()}};
   c.onclick=conf;if(t.tagName==='INPUT')t.onkeydown=v=>{if(v.key==='Enter'){v.preventDefault();conf()}}});
@@ -143,10 +147,11 @@ function exMatch(root,{e,mark,fin}){
  ask(false);
  root.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{const q=e.items[j];if(!q||lock||b.classList.contains('g'))return;const o=ops[+b.dataset.i],r=o.v===q.a;mark(j,r);
   root.querySelectorAll('.tile.r').forEach(x=>x.classList.remove('r','shk'));
+  const seg=t=>{j++;if(j>=e.items.length){$('#ask').style.display='none';$('#aw').style.position='static';return fin(e.items.length)}lock=true;setTimeout(()=>{lock=false;if(document.contains(b)){root.querySelectorAll('.tile.r').forEach(x=>x.classList.remove('r','shk'));ask(true)}},t)};
+  if(!r&&UMA()){b.classList.add('r');const c=[...root.querySelectorAll('.tile')].find(x=>ops[+x.dataset.i].v===q.a&&!x.classList.contains('g')),co=ops[+c.dataset.i];c.classList.add('g','m');c.insertAdjacentHTML('afterbegin',`<i class="bd" style="font-style:normal">${j+1}</i>`);$('#mf').innerHTML=fbHTML(0,pick(NAO)+' Resposta certa: '+(co.t?(q.t?q.t+(q.q?': ':' = '):'')+co.t:q.a));return seg(1900)}
   if(!r){b.classList.add('r','shk');$('#mf').innerHTML=fbHTML(0,q.clip?pick(NOA):pick(NO));return}
   b.classList.add('g');b.insertAdjacentHTML('afterbegin',`<i class="bd" style="font-style:normal">${j+1}</i>`);$('#mf').innerHTML=fbHTML(1,(q.t?q.t+(o.t?(q.q?': ':' = ')+o.t:''):q.a).replace(/[.?!]$/,'')+'. '+pick(YES));
-  j++;if(j>=e.items.length){$('#ask').style.display='none';$('#aw').style.position='static';return fin(e.items.length)}
-  lock=true;setTimeout(()=>{lock=false;if(document.contains(b))ask(true)},750)});
+  seg(750)});
 }
 /* Completar com as palavras do quadro */
 function exBank(root,{e,mark,fin}){
@@ -155,9 +160,9 @@ function exBank(root,{e,mark,fin}){
  const gs=[...root.querySelectorAll('.gap')],ok={};let cur=0;
  const sel=i=>{cur=i;gs.forEach((g,k)=>g.classList.toggle('on',k===i))};sel(0);
  gs.forEach((g,i)=>g.onclick=()=>{if(!ok[i])sel(i)});
- root.querySelectorAll('.op').forEach(b=>b.onclick=()=>{const r=b.dataset.w===G[cur];mark(cur,r);
-  if(!r){b.classList.add('shk');setTimeout(()=>b.classList.remove('shk'),350);$('#bf').innerHTML=fbHTML(0,pick(e.audio?NOA:NO));return}
-  ok[cur]=1;const g=gs[cur];g.textContent=G[cur];g.classList.add('g');g.classList.remove('on');b.disabled=true;$('#bf').innerHTML=fbHTML(1,pick(YES));
+ root.querySelectorAll('.op').forEach(b=>b.onclick=()=>{const r=b.dataset.w===G[cur];mark(cur,r);const er=!r&&UMA();if(er){b.classList.add('shk');setTimeout(()=>b.classList.remove('shk'),350)}
+  if(!r&&!er){b.classList.add('shk');setTimeout(()=>b.classList.remove('shk'),350);$('#bf').innerHTML=fbHTML(0,pick(e.audio?NOA:NO));return}
+  ok[cur]=1;const g=gs[cur];g.textContent=G[cur];g.classList.add(er?'m':'g');g.classList.remove('on');(er?[...root.querySelectorAll('.op')].find(x=>x.dataset.w===G[cur]&&!x.disabled)||b:b).disabled=true;$('#bf').innerHTML=er?fbHTML(0,`${pick(NAO)} Resposta certa: ${G[cur]}`):fbHTML(1,pick(YES));
   const n=G.findIndex((_,i)=>!ok[i]);if(n<0){root.querySelector('.bank').remove();return fin(G.length)}sel(n);
   const y=gs[n].getBoundingClientRect();if(y.bottom>innerHeight-260||y.top<150)gs[n].scrollIntoView({behavior:'smooth',block:'center'})});
 }
@@ -165,6 +170,7 @@ function exBank(root,{e,mark,fin}){
 function exSeq(root,{e,mark,fin}){
  let n=1;root.innerHTML=`<div id="sf" style="min-height:44px"><p class="mut" style="margin-top:12px">${e.what?'O que aconteceu primeiro?':'Qual é a primeira fala?'}</p></div><div class="list">${e.items.map((q,i)=>`<button class="tile" data-i="${i}"><span>${esc(q.t)}</span></button>`).join('')}</div>`;
  root.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(b.classList.contains('g'))return;const r=e.items[+b.dataset.i].n===n;mark(n,r);root.querySelectorAll('.r').forEach(x=>x.classList.remove('r','shk'));
+  if(!r&&UMA()){b.classList.add('r');const c=[...root.querySelectorAll('.tile')].find(x=>e.items[+x.dataset.i].n===n);c.classList.add('g','m');c.insertAdjacentHTML('afterbegin',`<i class="bd" style="font-style:normal">${n}</i>`);$('#sf').innerHTML=fbHTML(0,`${pick(NAO)} Marquei ${e.what?'o acontecimento':'a fala'} ${n} para você.${n<e.items.length?` Qual é ${e.what?'o':'a'} ${n+1}?`:''}`);n++;if(n>e.items.length){b.classList.remove('r');fin(e.items.length)}return}
   if(!r){b.classList.add('r','shk');$('#sf').innerHTML=fbHTML(0,e.what?`Esse não é o acontecimento ${n}. Confira no texto.`:`Essa não é a fala ${n}. Ouça de novo.`);return}
   b.classList.add('g');b.insertAdjacentHTML('afterbegin',`<i class="bd" style="font-style:normal">${n}</i>`);n++;
   $('#sf').innerHTML=n>e.items.length?'':fbHTML(1,e.what?`${pick(YES)} E depois?`:`${pick(YES)} E qual é a fala ${n}?`);if(n>e.items.length)fin(e.items.length)});
@@ -174,10 +180,12 @@ function exCloze(root,{e,mark,fin}){
  const G=[],ok={};root.innerHTML=`<div class="clz">${e.mh?`<p class="mh">${esc(e.mh)}</p>`:''}${e.text.map(t=>`<p>${t.split(/(\{.*?\})/).map(x=>{if(x[0]!=='{')return star(x);const[a,h]=x.slice(1,-1).split('|'),i=G.push([a,h||''])-1;return`<span class="cg" data-i="${i}"><span class="ng"><b>${i+1}</b><input id="t${i}" size="${Math.min(22,Math.max(7,a.length+1))}" aria-label="Espaço ${i+1}${h?': '+esc(h):''}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off"></span>${h?`<i>(${esc(h)})</i>`:''}</span>`}).join('')}</p>`).join('')}</div>
  <div id="cr"></div><button class="full" id="cc" style="margin-top:14px">Conferir</button>`;
  const S=[...root.querySelectorAll('.cg')],inp=i=>S[i].querySelector('input'),left=()=>G.map((_,i)=>i).filter(i=>!ok[i]);
- const put=(i,shown)=>{ok[i]=1;const t=inp(i);if(shown)t.value=G[i][0];t.disabled=true;S[i].classList.remove('w');S[i].classList.add(shown?'s':'g')};
+ let viu=0;const put=(i,shown)=>{ok[i]=1;const t=inp(i);if(shown&&UMA()){const v=t.value.trim();if(v)t.closest('.ng').insertAdjacentHTML('beforebegin',`<s class="foi">${esc(v)}</s> `)}if(shown)t.value=G[i][0];t.disabled=true;S[i].classList.remove('w');S[i].classList.add(shown?UMA()?'m':'s':'g')};
  S.forEach((d,i)=>{const t=inp(i);t.oninput=()=>d.classList.remove('w');t.onkeydown=v=>{if(v.key==='Enter'){v.preventDefault();const n=left().find(j=>j>i);n!=null?inp(n).focus():$('#cc').click()}}});
  const end=()=>{if(left().length)return;$('#cr').innerHTML='';$('#cc').remove();fin(G.length)};
  $('#cc').onclick=()=>{const L=left(),f=L.filter(i=>inp(i).value.trim());if(!f.length){inp(L[0]).focus();$('#cr').innerHTML='<p class="msg">Escreva pelo menos uma resposta e toque em Conferir.</p>';return}
+  if(UMA()){const v=L.length-f.length;if(v&&viu!==v){viu=v;$('#cr').innerHTML=`<p class="msg">${v===1?'Falta um espaço':'Faltam '+v+' espaços'}. Complete, ou toque de novo em Conferir para terminar assim.</p>`;inp(L.find(i=>!inp(i).value.trim())).focus();return}
+   L.forEach(i=>{const t=inp(i).value.trim(),r=!!t&&exCheck(t,[G[i][0]])===1;mark(i,r);put(i,!r)});return end()}
   let bad=0;f.forEach(i=>{const r=exCheck(inp(i).value.trim(),[G[i][0]])===1;mark(i,r);if(r)put(i);else{bad++;S[i].classList.add('w')}});
   if(!left().length)return end();const e0=left().length-bad;
   $('#cr').innerHTML=fbHTML(!bad,bad?`${bad===1?'Uma resposta ainda não está certa':bad+' respostas ainda não estão certas'}. Tente outra vez.${e0?` ${e0===1?'Falta um espaço':'Faltam '+e0+' espaços'}.`:''}`:`Tudo certo até aqui. ${e0===1?'Falta um espaço':'Faltam '+e0+' espaços'}.`)+(bad?'<button class="lnk" id="cv2">Ver as respostas que errei</button>':'');
@@ -188,11 +196,13 @@ function exBuild(root,{e,mark,fin}){
  const ok={};root.innerHTML=e.items.map((q,j)=>`<div class="q${q.sp?' sp':''}" data-j="${j}">${q.img?`<img class="qi" src="${imgURL(q.img)}" alt="" loading="lazy">`:''}<span class="no">${j+1}.</span>${q.pt?` <span class="mut">${esc(q.pt)}</span>`:''}<div class="sent" aria-live="polite"></div><div class="ops"></div><div class="r"></div></div>`).join('');
  root.querySelectorAll('.q').forEach(d=>{const j=+d.dataset.j,q=e.items[j],right=q.a.split(' ');let tk=shuffle(right.map((w,i)=>({w,i})));if(tk.map(x=>x.w).join(' ')===q.a)tk.reverse();
   const put=[],Sx=d.querySelector('.sent'),O=d.querySelector('.ops'),R=d.querySelector('.r');
-  const draw=()=>{Sx.innerHTML=put.map((x,k)=>`<button class="op${ok[j]?' g':''}" data-k="${k}" ${ok[j]?'disabled':''}>${esc(x.w)}</button>`).join('');O.innerHTML=ok[j]?'':tk.filter(x=>!put.includes(x)).map(x=>`<button class="op" data-i="${x.i}">${esc(x.w)}</button>`).join('');
+  const draw=()=>{Sx.innerHTML=put.map((x,k)=>`<button class="op${ok[j]?ok[j]===2?' r':' g':''}" data-k="${k}" ${ok[j]?'disabled':''}>${esc(x.w)}</button>`).join('');O.innerHTML=ok[j]?'':tk.filter(x=>!put.includes(x)).map(x=>`<button class="op" data-i="${x.i}">${esc(x.w)}</button>`).join('');
    Sx.querySelectorAll('.op').forEach(b=>b.onclick=()=>{put.splice(+b.dataset.k,1);R.innerHTML='';draw()});
-   O.querySelectorAll('.op').forEach(b=>b.onclick=()=>{put.push(tk.find(x=>x.i==b.dataset.i));if(put.length===tk.length)test();draw()})};
-  const end=()=>{ok[j]=1;if(Object.keys(ok).length===e.items.length)fin(e.items.length)};
+   O.querySelectorAll('.op').forEach(b=>b.onclick=()=>{put.push(tk.find(x=>x.i==b.dataset.i));if(put.length===tk.length&&!UMA())test();draw()});
+   if(UMA()&&!ok[j]){R.innerHTML=put.length===tk.length?'<button class="sec cf">Conferir</button>':'';const c=R.querySelector('.cf');if(c)c.onclick=()=>{test();draw()}}};
+  const end=v=>{ok[j]=v||1;if(Object.keys(ok).length===e.items.length)fin(e.items.length)};
   const test=()=>{const r=put.map(x=>x.w).join(' ')===q.a;mark(j,r);if(r){R.innerHTML=fbHTML(1,pick(YES));end();return}
+   if(UMA()){R.innerHTML=fbHTML(0,pick(NAO))+cert(q.a);end(2);return}
    R.innerHTML=fbHTML(0,q.sp?'Ainda não. Toque em uma letra para tirar e tente de novo.':'A ordem ainda não é essa. Toque em uma palavra para tirar e tente de novo.')+'<button class="lnk vr">Ver resposta</button>';
    R.querySelector('.vr').onclick=()=>{put.length=0;right.forEach((w,i)=>put.push(tk.find(x=>x.i===i)));R.innerHTML='';end();draw()}};
   draw()});
@@ -200,13 +210,14 @@ function exBuild(root,{e,mark,fin}){
 /* Achar a palavra errada e escrever a certa */
 function exFix(root,{e,mark,fin}){
  const B=[];root.innerHTML=`<div class="dlg">${e.lines.map(([w,t])=>`<p><span class="who">${esc(w)}:</span> ${t.split(/(\{.*?\})/).map(x=>x[0]==='{'?(B.push(x.slice(1,-1).split('|')),`<button class="tok" data-b="${B.length-1}">${esc(B[B.length-1][0])}</button>`):x.split(' ').map(y=>/[a-z]/i.test(y)?`<button class="tok" data-b="-1">${esc(y)}</button>`:esc(y)).join(' ')).join('')}</p>`).join('')}</div><div id="ff"><p class="mut">Toque em uma palavra errada.</p></div><div id="fr"></div>`;
- const ok={};root.querySelectorAll('.tok').forEach(b=>b.onclick=()=>{const i=+b.dataset.b;if(i<0){$('#ff').innerHTML=fbHTML(0,`“${b.textContent.replace(/[.,?!]/g,'')}” está certa no áudio. Procure outra.`);return}
+ const ok={};root.querySelectorAll('.tok').forEach(b=>b.onclick=()=>{const i=+b.dataset.b;if(i<0&&UMA()){const k=B.findIndex((_,x)=>!ok[x]&&!root.querySelector('#x'+x));if(k<0||b.classList.contains('nao'))return;b.classList.add('nao');mark(k,false);ok[k]=1;const g=root.querySelector(`.tok[data-b="${k}"]`);g.textContent=B[k][1];g.className='tok gap m';const n=Object.keys(ok).length;$('#ff').innerHTML=fbHTML(0,`“${b.textContent.replace(/[.,?!]/g,'')}” está certa no áudio. O erro era “${B[k][0]}”: o certo é “${B[k][1]}”.`);if(n===B.length)fin(n);return}
+  if(i<0){$('#ff').innerHTML=fbHTML(0,`“${b.textContent.replace(/[.,?!]/g,'')}” está certa no áudio. Procure outra.`);return}
   if(ok[i]||root.querySelector(`#x${i}`))return;b.classList.add('x');$('#ff').innerHTML=fbHTML(1,'Você achou! Agora escreva a palavra certa.');
   $('#fr').insertAdjacentHTML('beforeend',`<div class="q" id="x${i}"><div class="st"><span class="bad">${esc(B[i][0])}</span> → </div><div class="wr"><input aria-label="Palavra certa" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" placeholder="Palavra que você ouviu"><button class="sec">Conferir</button></div><div class="r"></div></div>`);
   const d=$('#x'+i),t=d.querySelector('input'),R=d.querySelector('.r');t.focus({preventScroll:true});d.scrollIntoView({block:'center',behavior:'smooth'});
-  const end=()=>{ok[i]=1;t.disabled=true;d.querySelector('.wr button').remove();b.textContent=B[i][1];b.className='tok gap g';const n=Object.keys(ok).length;$('#ff').innerHTML=n<B.length?`<p class="mut">Faltam ${B.length-n}. Toque em outra palavra errada.</p>`:'';if(n===B.length)fin(n)};
+  const end=v=>{ok[i]=v||1;t.disabled=true;d.querySelector('.wr button').remove();b.textContent=B[i][1];b.className='tok gap '+(ok[i]===2?'m':'g');const n=Object.keys(ok).length;$('#ff').innerHTML=n<B.length?`<p class="mut">Faltam ${B.length-n}. Toque em outra palavra errada.</p>`:'';if(n===B.length)fin(n)};
   const conf=()=>{const v=t.value.trim();if(!v)return t.focus();const r=exCheck(v,[B[i][1]])===1;mark(i,r);d.classList.toggle('good',r);d.classList.toggle('wrong',!r);
-   if(r){R.innerHTML=fbHTML(1,pick(YES));end()}else{R.innerHTML=fbHTML(0,pick(NOA))+'<button class="lnk vr">Ver resposta</button>';R.querySelector('.vr').onclick=()=>{R.innerHTML=`<div class="key">Resposta: <b>${esc(B[i][1])}</b></div>`;end()}}};
+   if(r){R.innerHTML=fbHTML(1,pick(YES));end()}else if(UMA()){R.innerHTML=fbHTML(0,pick(NAO))+cert(B[i][1]);end(2)}else{R.innerHTML=fbHTML(0,pick(NOA))+'<button class="lnk vr">Ver resposta</button>';R.querySelector('.vr').onclick=()=>{R.innerHTML=`<div class="key">Resposta: <b>${esc(B[i][1])}</b></div>`;end()}}};
   d.querySelector('.wr button').onclick=conf;t.onkeydown=v=>{if(v.key==='Enter'){v.preventDefault();conf()}}});
 }
 
