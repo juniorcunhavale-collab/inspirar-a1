@@ -136,3 +136,6 @@ button.mtag{display:inline-flex;min-height:44px;padding:6px 8px 6px 15px;gap:10p
 .yay{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px}.yay img{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:18px}.yay i{font-style:normal;font-size:40px;line-height:1;color:#D5DDE0}.yay i.on{color:var(--y)}
 .kids .tile{padding:5px}.kids .tile img{object-fit:contain;background:none;border-radius:9px}.kids .pass+.turn{margin-top:12px}
 @media(min-width:560px){.comic{grid-template-columns:1fr 1fr}}
+
+.prg{margin-top:26px}.prg+.lvs{margin-top:10px}.prg:has(+.lvs:empty){display:none}.lv .ln.cp{background:#fff}.lv .ln.cp img{mix-blend-mode:normal}
+#app .tabs:has([data-m="pk"]){display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
