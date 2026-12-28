@@ -5,6 +5,7 @@ const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let EX=null;
+const KID=()=>MOD==='k1'||MOD==='pk';
 const imgURL=k=>'img/'+MOD+'/'+(EX.img[k]||k)+'.webp',audURL=i=>'../'+({k1:'kids-a1',pk:'pre-kids'}[MOD]||MOD)+'/'+i+'/audio.mp3';
 const lessonOf=n=>EX.lessons.find(l=>String(l.n)===String(n));
 function exOf(id){for(const l of EX.lessons){const k=l.ex.findIndex(e=>e.id===id);if(k>=0)return{l,e:l.ex[k],k}}return null}
@@ -12,6 +13,8 @@ function exOf(id){for(const l of EX.lessons){const k=l.ex.findIndex(e=>e.id===id
 /* ---------- Som ---------- */
 const snd=new Audio();snd.preload='auto';let sndT=null,sndBtn=null;
 function sndStop(){clearInterval(sndT);snd.pause();if(sndBtn){sndBtn.innerHTML=ic(sndBtn.dataset.ic||'sound');sndBtn=null}}
+/* Quanto dura um trecho, em ms */
+const clipMs=c=>c?c.slice(1).reduce((t,k)=>t+(EX.clip[c[0]][k][1]-EX.clip[c[0]][k][0])*1000,0):0;
 /* Toca só a palavra: cada uma é um trecho do áudio da apostila. */
 function clip(c,btn){
  const [i,...ks]=c,u=audURL(i),run=k=>{const [a,b]=EX.clip[i][k];snd.currentTime=a;snd.play().catch(()=>{});
@@ -73,7 +76,7 @@ function exView(id){
  S.last={n:l.n,id};save();
  head(l.title+' · '+e.sec,'licao-'+l.n,(k+1)+' de '+l.ex.length,(k+1)/l.ex.length);nav('exercicios');
  app.innerHTML=`<h1>${esc(e.title)}</h1><p class="ins">${star(e.ins)}</p>
- ${e.audio&&!e.items?.some(q=>q.clip)?audBar(e.audio):''}${e.fig?`<p class="mut sm" style="margin-top:12px">Toque na figura para ampliar.</p><div class="fig"><img src="${imgURL(e.fig)}" alt="Figura da apostila, p. ${e.page}"></div>`:''}${e.passage?`<div class="pass">${esc(e.passage)}</div>`:''}${e.intro?`<p class="mut" style="margin-top:12px">${esc(e.intro)}</p>`:''}${e.art?artHTML(e.art):''}${e.comic?`<div class="comic">${e.comic.map((c,i)=>`<img src="${imgURL(c)}" alt="Quadrinho ${i+1} da história" loading="lazy">`).join('')}</div>`:''}${e.dialog?box(e.dopen?'Ler a cena':'Ler o diálogo modelo',dlgHTML(e.dialog),e.dopen):''}
+ ${e.audio&&e.type!=='tap'&&!e.items?.some(q=>q.clip)?audBar(e.audio):''}${e.fig?`<p class="mut sm" style="margin-top:12px">Toque na figura para ampliar.</p><div class="fig"><img src="${imgURL(e.fig)}" alt="Figura da apostila, p. ${e.page}"></div>`:''}${e.passage?`<div class="pass">${esc(e.passage)}</div>`:''}${e.intro?`<p class="mut" style="margin-top:12px">${esc(e.intro)}</p>`:''}${e.art?artHTML(e.art):''}${e.comic?`<div class="comic">${e.comic.map((c,i)=>`<img src="${imgURL(c)}" alt="Quadrinho ${i+1} da história" loading="lazy">`).join('')}</div>`:''}${e.dialog?box(e.dopen?'Ler a cena':'Ler o diálogo modelo',dlgHTML(e.dialog),e.dopen):''}
  ${e.groups?`<div class="grp">${e.groups.map(([t,l])=>`<div><h3>${esc(t)}</h3>${l.map(x=>`<p>${star(x)}</p>`).join('')}</div>`).join('')}</div>`:''}${e.model?`<div class="key"><b>Model:</b> ${esc(e.model)}</div>`:''}${e.parts?`<div class="pass">${e.parts.map(([t,x],i)=>`<p style="padding:5px 0"><b>${i+1}. ${esc(t)}</b><br>${esc(x)}</p>`).join('')}</div>`:''}
  <div id="bd"></div><div id="fim"></div>
  <div class="pg">${k?`<button class="sec" id="pv">${ic('back')}Anterior</button>`:''}${k<l.ex.length-1?`<button class="sec" id="nx">Pular${ic('next')}</button>`:''}</div>
@@ -81,7 +84,7 @@ function exView(id){
  wireAud(app);const fg=app.querySelector('.fig');if(fg)fg.onclick=()=>fg.classList.toggle('z');
  if($('#pv'))$('#pv').onclick=()=>go('ex-'+l.ex[k-1].id,1);if($('#nx'))$('#nx').onclick=()=>go('ex-'+l.ex[k+1].id,1);
  $('#vb').onclick=()=>go('livro-'+e.page);
- preAud((e.items||[]).filter(q=>q.clip).map(q=>q.clip[0]));
+ preAud((e.items||[]).flatMap(q=>[q.clip,q.say]).concat((e.story||[]).map(x=>x[1])).filter(Boolean).map(c=>c[0]));
  const first={},texts={};let N=0;
  const api={e,first,texts,
   mark(j,ok){if(!(j in first))first[j]=!!ok},
@@ -89,15 +92,16 @@ function exView(id){
    if($('#fim').innerHTML)return;N=n;const r=Object.values(first).filter(Boolean).length,all=r===n;
    record(e.id,free?null:r,free?null:n,Object.keys(texts).length?texts:null);
    const nx=l.ex[k+1];
-   $('#fim').innerHTML=`<div class="done">${MOD==='k1'?`<div class="yay"><img src="${imgURL(k%2?'liv':'leo')}" alt=""><span aria-label="Estrelas">${[.01,.6,.95].map(x=>`<i class="${free||r/n>=x?'on':''}">★</i>`).join('')}</span></div>`:''}<h2>${free?'Exercício concluído':all?'Tudo certo de primeira!':'Exercício concluído'}</h2>
-   <p style="margin-top:6px">${free?(cloudOK?'O professor pode ler o que você escreveu.':'Leia em voz alta o que você escreveu.')+(e.chk?' Confira se não faltou: '+esc(e.chk.join('; '))+'.':''):`Você acertou ${r} de ${n} na primeira tentativa.`}${!free&&r<n*.7?' Vale refazer: a repetição fixa o conteúdo.':''}</p>
+   $('#fim').innerHTML=`<div class="done">${KID()?`<div class="yay"><img src="${imgURL(k%2?'liv':'leo')}" alt=""><span aria-label="Estrelas">${[.01,.6,.95].map(x=>`<i class="${free||r/n>=x?'on':''}">★</i>`).join('')}</span></div>`:''}<h2>${free?'Exercício concluído':all?'Tudo certo de primeira!':'Exercício concluído'}</h2>
+   <p style="margin-top:6px">${free?(cloudOK?'O professor pode ler o que você escreveu.':'Leia em voz alta o que você escreveu.')+(e.chk?' Confira se não faltou: '+esc(e.chk.join('; '))+'.':''):`Você acertou ${r} de ${n} na primeira tentativa.`}${!free&&r<n*.7?MOD==='pk'?' Brinquem de novo juntos: repetir ajuda.':' Vale refazer: a repetição fixa o conteúdo.':''}</p>
    ${!all&&!free&&e.tip?`<div class="key"><b>Para lembrar:</b> ${esc(e.tip)}<br><button class="lnk" id="gr">Rever a explicação na p. ${e.gram}</button></div>`:''}
    <div class="row"><button class="sec" id="rd">${ic('redo')}Refazer</button>${nx?`<button id="go2">Próximo${ic('next')}</button>`:`<button id="go2">${l.rec?'Gravar minha voz':'Voltar à lista'}${ic('next')}</button>`}</div></div>`;
    $('#rd').onclick=()=>{exView(id);scrollTo(0,0)};$('#go2').onclick=()=>nx?go('ex-'+nx.id,1):go(l.rec?'gravar-'+l.rec.id:'licao-'+l.n);
    if($('#gr'))$('#gr').onclick=()=>go('livro-'+e.gram);
    if($('#nx'))$('#nx').remove();
+   if(EX.yay&&r/n>=.6)setTimeout(()=>{if($('#fim')&&$('#fim').innerHTML)clip(EX.yay)},500);
    $('#fim').scrollIntoView({behavior:'smooth',block:'center'})}};
- ({list:exList,match:exMatch,bank:exBank,seq:exSeq,build:exBuild,fix:exFix,cloze:exCloze})[e.type]($('#bd'),api);
+ ({list:exList,match:exMatch,bank:exBank,seq:exSeq,build:exBuild,fix:exFix,cloze:exCloze,tap:exTap})[e.type]($('#bd'),api);
 }
 /* Marcar, escrever e escrita livre, um item embaixo do outro */
 function exList(root,{e,mark,fin,texts}){
@@ -206,6 +210,25 @@ function exFix(root,{e,mark,fin}){
   d.querySelector('.wr button').onclick=conf;t.onkeydown=v=>{if(v.key==='Enter'){v.preventDefault();conf()}}});
 }
 
+/* Pré-Kids: uma pergunta por tela, só ouvir e tocar. A criança ainda não lê. */
+function exTap(root,{e,mark,fin}){
+ let j=0,lock=false,tm=null;const N=e.items.length,alive=()=>document.contains(root);
+ const story=()=>{root.innerHTML=`<div class="tst">${e.story.map((x,i)=>`<button class="tp" data-i="${i}" aria-label="Ouvir o quadro ${i+1}"><img src="${imgURL(x[0])}" alt="Quadro ${i+1}"><i>${i+1}</i><span class="g"><span>${esc(x[3])}</span><b>${ic('sound')}${esc(x[2])}</b></span></button>`).join('')}</div><button class="yel full" id="tg" style="margin-top:16px">Agora é a vez da criança${ic('next')}</button>`;
+  root.querySelectorAll('.tp').forEach(b=>b.onclick=()=>clip(e.story[+b.dataset.i][1]));$('#tg').onclick=()=>{$('.ins').textContent='Ouça a frase e toque no quadro certo.';ask(true);root.scrollIntoView({block:'center'})}};
+ const ask=auto=>{const q=e.items[j],im=q.ops[0].i;lock=false;
+  root.innerHTML=`<div class="tdots" aria-label="Pergunta ${j+1} de ${N}">${e.items.map((_,k)=>`<i class="${k<j?'d':k===j?'on':''}"></i>`).join('')}</div>
+  <div class="task">${q.show?`<div class="tsh${q.q?' sq':''}">${q.show.map(k=>`<img src="${imgURL(k)}" alt="">`).join('')}${q.q?'<b>?</b>':''}</div>`:''}${q.clip?`<button class="tpl" id="tp" aria-label="Ouvir">${ic('sound')}</button>`:''}</div>
+  <div class="tops n${q.ops.length}${im?q.show?'':' bg':' tx'}">${q.ops.map((o,k)=>`<button class="top" data-k="${k}" aria-label="${o.t?esc(o.t):'Figura '+(k+1)}">${o.i?`<img src="${imgURL(o.i)}" alt="">`:`<b>${esc(o.t)}</b>`}</button>`).join('')}</div>`;
+  if(q.clip){$('#tp').onclick=()=>clip(q.clip);if(auto)clip(q.clip)}
+  const nx=e.items[j+1];if(nx)[...(nx.show||[]),...nx.ops.map(o=>o.i)].filter(Boolean).forEach(k=>{new Image().src=imgURL(k)});
+  root.querySelectorAll('.top').forEach(b=>b.onclick=()=>{if(lock||b.classList.contains('r'))return;const ok=q.ops[+b.dataset.k].v===q.a;mark(j,ok);clearTimeout(tm);
+   if(!ok){b.classList.add('r','shk');if(q.clip)tm=setTimeout(()=>alive()&&!lock&&clip(q.clip),450);return}
+   lock=true;b.classList.add('g');b.insertAdjacentHTML('beforeend','<i class="ts">★</i>');root.querySelectorAll('.top').forEach(x=>x!==b&&x.classList.add('o'));
+   const s=q.say||(q.clip&&!q.ops[0].v.match(/^\d$/)?q.clip:null);if(s)clip(s);else sndStop();
+   setTimeout(()=>{if(!alive()||!b.isConnected)return;j++;if(j<N)return ask(true);root.querySelector('.tdots').innerHTML=e.items.map(()=>'<i class="d"></i>').join('');fin(N)},Math.max(1000,s?clipMs(s)+500:0))})};
+ e.story?story():ask(false);
+}
+
 /* ---------- Palavras (cartões) ---------- */
 const wkey=(n,w)=>n+':'+w.en;
 function wordsView(n){
@@ -215,7 +238,7 @@ function wordsView(n){
  preAud(l.words.filter(w=>w.clip).map(w=>w.clip[0]));
  const known=()=>l.words.filter(w=>S.words[wkey(n,w)]).length;
  app.innerHTML=`<div class="tabs" role="tablist"><button role="tab" id="t1" aria-selected="true">Treinar</button><button role="tab" id="t2" aria-selected="false">Ver a lista</button></div><div id="wv"></div>`;
- const vis=(w,big)=>w.img?`<img class="im${MOD==='k1'||/^(02a|07a|15a)/.test(w.img)?' ct':''}" src="${imgURL(w.img)}" alt="">`:w.df?`<div class="big def">${esc(w.df)}</div>`:w.sw&&w.sw!=='#num'?`<div class="big" style="background:${w.sw};${w.sw==='#FFFFFF'?'border-bottom:1px solid var(--line)':''}"></div>`:`<div class="big">${esc(big)}</div>`;
+ const vis=(w,big)=>w.img?`<img class="im${KID()||/^(02a|07a|15a)/.test(w.img)?' ct':''}" src="${imgURL(w.img)}" alt="">`:w.df?`<div class="big def">${esc(w.df)}</div>`:w.sw&&w.sw!=='#num'?`<div class="big" style="background:${w.sw};${w.sw==='#FFFFFF'?'border-bottom:1px solid var(--line)':''}"></div>`:`<div class="big">${esc(big)}</div>`;
  const card=()=>{const w=Q[i];
   if(!w){if(again.length){Q=again;again=[];i=0;return card()}
    practiced();$('#wv').innerHTML=`<div class="done"><h2>Você passou por todas as palavras</h2><p style="margin-top:6px">${known()} de ${l.words.length} já aprendidas nesta lesson. Volte daqui a uns três dias: rever com intervalo ajuda a fixar.</p><div class="row"><button class="sec" id="wr">${ic('redo')}Treinar de novo</button><button id="wx">Fazer os exercícios${ic('next')}</button></div></div>`;
