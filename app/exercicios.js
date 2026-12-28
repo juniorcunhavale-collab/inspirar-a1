@@ -5,7 +5,7 @@ const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let EX=null;
-const imgURL=k=>'img/'+MOD+'/'+(EX.img[k]||k)+'.webp',audURL=i=>'../'+({k1:'kids-a1'}[MOD]||MOD)+'/'+i+'/audio.mp3';
+const imgURL=k=>'img/'+MOD+'/'+(EX.img[k]||k)+'.webp',audURL=i=>'../'+({k1:'kids-a1',pk:'pre-kids'}[MOD]||MOD)+'/'+i+'/audio.mp3';
 const lessonOf=n=>EX.lessons.find(l=>String(l.n)===String(n));
 function exOf(id){for(const l of EX.lessons){const k=l.ex.findIndex(e=>e.id===id);if(k>=0)return{l,e:l.ex[k],k}}return null}
 
