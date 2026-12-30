@@ -8,7 +8,7 @@ let EX=null;
 const KID=()=>MOD==='k1'||MOD==='pk';
 /* Adultos e Teens: uma tentativa por item. Errou, fica marcado como errado, aparece a resposta certa e o resultado sai no final. Kids e Pré-Kids continuam podendo tentar de novo. */
 const UMA=()=>!KID();
-const imgURL=k=>'img/'+MOD+'/'+(EX.img[k]||k)+'.webp',audURL=i=>'../'+({k1:'kids-a1',pk:'pre-kids'}[MOD]||MOD)+'/'+i+'/audio.mp3';
+const imgURL=k=>'img/'+MOD+'/'+(EX.img[k]||k)+'.webp',audURL=i=>'../'+({k1:'kids-a1',t1:'teens-a1',pk:'pre-kids'}[MOD]||MOD)+'/'+i+'/audio.mp3';
 const lessonOf=n=>EX.lessons.find(l=>String(l.n)===String(n));
 function exOf(id){for(const l of EX.lessons){const k=l.ex.findIndex(e=>e.id===id);if(k>=0)return{l,e:l.ex[k],k}}return null}
 
@@ -119,7 +119,7 @@ function exList(root,{e,mark,fin,texts}){
   return `<div class="q" data-j="${j}">${q.img?`<img class="qi" src="${imgURL(q.img)}" alt="" loading="lazy">`:''}${q.ctx?`<p class="mut">${esc(q.ctx).replace(/___/g,g)}</p>`:''}${q.clock?clockSVG(...q.clock):''}<div class="st">${N>1?`<span class="no">${j+1}.</span> `:''}${s}${q.clip?` <button class="sec cl" style="min-height:46px">${ic('sound')}Ouvir</button>`:''}</div>${q.hint?`<p class="mut sm">${esc(q.hint)}</p>`:''}
   ${q.pics?`<div class="pics n${q.pics.length}">${q.pics.map(([i,t,v],k)=>`<button class="op" data-v="${esc(v||t)}" aria-label="${esc(t||'Figura '+(k+1))}"><img src="${imgURL(i)}" alt="" loading="lazy">${t?`<span>${esc(t)}</span>`:''}</button>`).join('')}</div>`:
    q.ops?`<div class="ops">${q.ops.map(o=>`<button class="op" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`:
-   q.free?`<div class="wr ta${q.big?' big':''}"><textarea aria-label="Sua resposta ${j+1}" placeholder="${q.tr?'Escreva em português':'Escreva em inglês'}" id="t${j}">${esc(old)}</textarea><button class="sec cf">${q.tr?'Ver tradução sugerida':'Pronto'}</button></div>`:
+   q.free?`<div class="wr ta${q.big?' big':''}"><textarea aria-label="Sua resposta ${j+1}" placeholder="${q.tr?'Escreva em português':q.pt?'Escreva aqui':'Escreva em inglês'}" id="t${j}">${esc(old)}</textarea><button class="sec cf">${q.tr?'Ver tradução sugerida':'Pronto'}</button></div>`:
    `<div class="wr"><input id="t${j}" aria-label="Sua resposta ${j+1}" placeholder="${q.pt?'Escreva aqui':'Escreva em inglês'}" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="sentences"><button class="sec cf">Conferir</button></div>`}
   <div class="r"></div></div>`}).join('');
  root.querySelectorAll('.q').forEach(d=>{const j=+d.dataset.j,q=e.items[j],R=d.querySelector('.r');
@@ -249,7 +249,7 @@ function wordsView(n){
  preAud(l.words.filter(w=>w.clip).map(w=>w.clip[0]));
  const known=()=>l.words.filter(w=>S.words[wkey(n,w)]).length;
  app.innerHTML=`<div class="tabs" role="tablist"><button role="tab" id="t1" aria-selected="true">Treinar</button><button role="tab" id="t2" aria-selected="false">Ver a lista</button></div><div id="wv"></div>`;
- const vis=(w,big)=>w.img?`<img class="im${KID()||/^(02a|07a|15a)/.test(w.img)?' ct':''}" src="${imgURL(w.img)}" alt="">`:w.df?`<div class="big def">${esc(w.df)}</div>`:w.sw&&w.sw!=='#num'?`<div class="big" style="background:${w.sw};${w.sw==='#FFFFFF'?'border-bottom:1px solid var(--line)':''}"></div>`:`<div class="big">${esc(big)}</div>`;
+ const vis=(w,big)=>w.img?`<img class="im${KID()||(MOD==='t1'&&!/^v02/.test(w.img))||/^(02a|07a|15a)/.test(w.img)?' ct':''}" src="${imgURL(w.img)}" alt="">`:w.df?`<div class="big def">${esc(w.df)}</div>`:w.sw&&w.sw!=='#num'?`<div class="big" style="background:${w.sw};${w.sw==='#FFFFFF'?'border-bottom:1px solid var(--line)':''}"></div>`:`<div class="big">${esc(big)}</div>`;
  const card=()=>{const w=Q[i];
   if(!w){if(again.length){Q=again;again=[];i=0;return card()}
    practiced();$('#wv').innerHTML=`<div class="done"><h2>Você passou por todas as palavras</h2><p style="margin-top:6px">${known()} de ${l.words.length} já aprendidas nesta lesson. Volte daqui a uns três dias: rever com intervalo ajuda a fixar.</p><div class="row"><button class="sec" id="wr">${ic('redo')}Treinar de novo</button><button id="wx">Fazer os exercícios${ic('next')}</button></div></div>`;

@@ -1,5 +1,5 @@
 // Service worker simples: o app sempre busca a versão nova na internet; se estiver sem rede, usa a cópia guardada.
-const C='inspirar-v15';
+const C='inspirar-v16';
 self.addEventListener('install',e=>{self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
