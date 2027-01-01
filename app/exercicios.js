@@ -1,6 +1,6 @@
 /* Motor dos exercícios e das palavras. Os textos vêm de exercicios-<módulo>.json (área privada do Supabase); as fotos, de img/<módulo>. */
 let MOD='a1';
-const I={bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500a2.200 2.200 0 0 0 4 0"/>',home:'<path d="M3 11 12 4l9 7M6 9.5V20h12V9.5"/>',book:'<path d="M12 6c-2.5-1.600-5-2-9-2v14c4 0 6.5.4 9 2 2.5-1.600 5-2 9-2V4c-4 0-6.5.4-9 2zM12 6v14"/>',pen:'<path d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',pause:'<path d="M8.5 5v14M15.5 5v14" stroke-width="3.5"/>',back:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',sound:'<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',cards:'<rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v10"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.300c-.7.4-1 .8-1 1.700M12 16.800v.1"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',up:'<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',phone:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',msg:'<path d="M4 5h16v11H9l-5 4z"/>',redo:'<path d="M5 12a7 7 0 1 0 2-5M5 4v4h4"/>'};
+const I={bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500a2.200 2.200 0 0 0 4 0"/>',home:'<path d="M3 11 12 4l9 7M6 9.5V20h12V9.5"/>',book:'<path d="M12 6c-2.5-1.600-5-2-9-2v14c4 0 6.5.4 9 2 2.5-1.600 5-2 9-2V4c-4 0-6.5.4-9 2zM12 6v14"/>',pen:'<path d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',pause:'<path d="M8.5 5v14M15.5 5v14" stroke-width="3.5"/>',back:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',sound:'<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',cards:'<rect x="3" y="7" width="14" height="12" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v10"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.300c-.7.4-1 .8-1 1.700M12 16.800v.1"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',up:'<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',phone:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',msg:'<path d="M4 5h16v11H9l-5 4z"/>',star:'<path d="M12 4l2.4 5 5.600.7-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z"/>',redo:'<path d="M5 12a7 7 0 1 0 2-5M5 4v4h4"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -10,7 +10,7 @@ const KID=()=>MOD==='k1'||MOD==='pk';
 const UMA=()=>!KID();
 const imgURL=k=>'img/'+MOD+'/'+(EX.img[k]||k)+'.webp',audURL=i=>'../'+({k1:'kids-a1',kb:'kids-b1',t1:'teens-a1',pk:'pre-kids'}[MOD]||MOD)+'/'+i+'/audio.mp3';
 const lessonOf=n=>EX.lessons.find(l=>String(l.n)===String(n));
-function exOf(id){for(const l of EX.lessons){const k=l.ex.findIndex(e=>e.id===id);if(k>=0)return{l,e:l.ex[k],k}}return null}
+function exOf(id){for(const l of EX.lessons){for(const L of[l.ex,l.xs||[]]){const k=L.findIndex(e=>e.id===id);if(k>=0)return{l,L,e:L[k],k,x:L===l.xs}}}return null}
 
 /* ---------- Som ---------- */
 const snd=new Audio();snd.preload='auto';let sndT=null,sndBtn=null;
@@ -75,17 +75,17 @@ function clockSVG(h,m){const P=(a,r)=>[60+r*Math.sin(a),60-r*Math.cos(a)].map(x=
 
 /* ---------- Tela do exercício ---------- */
 function exView(id){
- const f=exOf(id);if(!f)return go('exercicios',1);const{l,e,k}=f;quiet();
- S.last={n:l.n,id};save();
- head(l.title+' · '+e.sec,'licao-'+l.n,(k+1)+' de '+l.ex.length,(k+1)/l.ex.length);nav('exercicios');
+ const f=exOf(id);if(!f)return go('exercicios',1);const{l,L,e,k,x}=f,volta=(x?'extra-':'licao-')+l.n;quiet();
+ if(!x){S.last={n:l.n,id};save()}
+ head(l.title+' · '+e.sec,volta,(k+1)+' de '+L.length,(k+1)/L.length);nav(x?'extras':'exercicios');
  app.innerHTML=`<h1>${esc(e.title)}</h1><p class="ins">${star(e.ins)}</p>
  ${e.audio&&e.type!=='tap'&&!e.items?.some(q=>q.clip)?audBar(e.audio):''}${e.fig?`<p class="mut sm" style="margin-top:12px">Toque na figura para ampliar.</p><div class="fig"><img src="${imgURL(e.fig)}" alt="Figura da apostila, p. ${e.page}"></div>`:''}${e.passage?`<div class="pass">${esc(e.passage)}</div>`:''}${e.intro?`<p class="mut" style="margin-top:12px">${esc(e.intro)}</p>`:''}${e.art?artHTML(e.art):''}${e.comic?`<div class="comic">${e.comic.map((c,i)=>`<img src="${imgURL(c)}" alt="Quadrinho ${i+1} da história" loading="lazy">`).join('')}</div>`:''}${e.dialog?box(e.dopen?'Ler a cena':'Ler o diálogo modelo',dlgHTML(e.dialog),e.dopen):''}
  ${e.groups?`<div class="grp">${e.groups.map(([t,l])=>`<div><h3>${esc(t)}</h3>${l.map(x=>`<p>${star(x)}</p>`).join('')}</div>`).join('')}</div>`:''}${e.model?`<div class="key"><b>Model:</b> ${esc(e.model)}</div>`:''}${e.parts?`<div class="pass">${e.parts.map(([t,x],i)=>`<p style="padding:5px 0"><b>${i+1}. ${esc(t)}</b><br>${esc(x)}</p>`).join('')}</div>`:''}
  <div id="bd"></div><div id="fim"></div>
- <div class="pg">${k?`<button class="sec" id="pv">${ic('back')}Anterior</button>`:''}${k<l.ex.length-1?`<button class="sec" id="nx">Pular${ic('next')}</button>`:''}</div>
+ <div class="pg">${k?`<button class="sec" id="pv">${ic('back')}Anterior</button>`:''}${k<L.length-1?`<button class="sec" id="nx">Pular${ic('next')}</button>`:''}</div>
  <p style="text-align:center;margin-top:8px"><button class="lnk" id="vb">Ver na apostila, p. ${e.page}</button></p>`;
  wireAud(app);const fg=app.querySelector('.fig');if(fg)fg.onclick=()=>fg.classList.toggle('z');
- if($('#pv'))$('#pv').onclick=()=>go('ex-'+l.ex[k-1].id,1);if($('#nx'))$('#nx').onclick=()=>go('ex-'+l.ex[k+1].id,1);
+ if($('#pv'))$('#pv').onclick=()=>go('ex-'+L[k-1].id,1);if($('#nx'))$('#nx').onclick=()=>go('ex-'+L[k+1].id,1);
  $('#vb').onclick=()=>go('livro-'+e.page);
  preAud((e.items||[]).flatMap(q=>[q.clip,q.say]).concat((e.story||[]).map(x=>x[1])).filter(Boolean).map(c=>c[0]));
  const first={},texts={};let N=0;
@@ -94,12 +94,12 @@ function exView(id){
   fin(n,free){
    if($('#fim').innerHTML)return;N=n;const r=Object.values(first).filter(Boolean).length,all=r===n;
    record(e.id,free?null:r,free?null:n,Object.keys(texts).length?texts:null);
-   const nx=l.ex[k+1],u=UMA()&&!free,p=r/n;
+   const nx=L[k+1],u=UMA()&&!free,p=r/n;
    $('#fim').innerHTML=`<div class="done${u?' u':''}">${KID()?`<div class="yay"><img src="${imgURL(k%2?'liv':'leo')}" alt=""><span aria-label="Estrelas">${[.01,.6,.95].map(x=>`<i class="${free||r/n>=x?'on':''}">★</i>`).join('')}</span></div>`:''}${u?`<div class="res ${p>=.8?'a':p>=.6?'b':'c'}"><b>${r}</b><span>de ${n}</span></div>`:''}<h2>${u?(all?'Excelente!':p>=.8?'Muito bom!':p>=.6?'Bom!':'Você pode melhorar'):free?'Exercício concluído':all?'Tudo certo de primeira!':'Exercício concluído'}</h2>
    <p style="margin-top:6px">${free?(cloudOK?'O professor pode ler o que você escreveu.':'Leia em voz alta o que você escreveu.')+(e.chk?' Confira se não faltou: '+esc(e.chk.join('; '))+'.':''):u?(all?'Você acertou tudo.':`Você acertou ${r} de ${n}. ${p>=.6?'Se quiser, repita para tentar acertar tudo.':'Reveja as respostas certas e tente de novo.'}`):`Você acertou ${r} de ${n} na primeira tentativa.`}${!u&&!free&&r<n*.7?MOD==='pk'?' Brinquem de novo juntos: repetir ajuda.':' Vale refazer: a repetição fixa o conteúdo.':''}</p>
    ${!all&&!free&&e.tip?`<div class="key"><b>Para lembrar:</b> ${esc(e.tip)}<br><button class="lnk" id="gr">Rever a explicação na p. ${e.gram}</button></div>`:''}
-   <div class="row"><button class="sec" id="rd">${ic('redo')}${u&&!all?'Tentar de novo':'Refazer'}</button>${nx?`<button id="go2">Próximo${ic('next')}</button>`:`<button id="go2">${l.rec?'Gravar minha voz':'Voltar à lista'}${ic('next')}</button>`}</div></div>`;
-   $('#rd').onclick=()=>{exView(id);scrollTo(0,0)};$('#go2').onclick=()=>nx?go('ex-'+nx.id,1):go(l.rec?'gravar-'+l.rec.id:'licao-'+l.n);
+   <div class="row"><button class="sec" id="rd">${ic('redo')}${u&&!all?'Tentar de novo':'Refazer'}</button>${nx?`<button id="go2">Próximo${ic('next')}</button>`:`<button id="go2">${l.rec&&!x?'Gravar minha voz':'Voltar à lista'}${ic('next')}</button>`}</div></div>`;
+   $('#rd').onclick=()=>{exView(id);scrollTo(0,0)};$('#go2').onclick=()=>nx?go('ex-'+nx.id,1):go(l.rec&&!x?'gravar-'+l.rec.id:volta);
    if($('#gr'))$('#gr').onclick=()=>go('livro-'+e.gram);
    if($('#nx'))$('#nx').remove();
    if(EX.yay&&r/n>=.6)setTimeout(()=>{if($('#fim')&&$('#fim').innerHTML)clip(EX.yay)},500);
