@@ -8,7 +8,7 @@ let EX=null;
 const KID=()=>MOD==='k1'||MOD==='pk';
 /* Adultos e Teens: uma tentativa por item. Errou, fica marcado como errado, aparece a resposta certa e o resultado sai no final. Kids e Pré-Kids continuam podendo tentar de novo. */
 const UMA=()=>!KID();
-const imgURL=k=>'img/'+MOD+'/'+(EX.img[k]||k)+'.webp',audURL=i=>'../'+({k1:'kids-a1',kb:'kids-b1',t1:'teens-a1',pk:'pre-kids'}[MOD]||MOD)+'/'+i+'/audio.mp3';
+const imgURL=k=>'img/'+MOD+'/'+(EX.img[k]||k)+'.webp',audURL=i=>'../'+({k1:'kids-a1',kb:'kids-b1',t1:'teens-a1',pk:'pre-kids',be:'b2-beyond'}[MOD]||MOD)+'/'+i+'/audio.mp3';
 const lessonOf=n=>EX.lessons.find(l=>String(l.n)===String(n));
 function exOf(id){for(const l of EX.lessons){for(const L of[l.ex,l.xs||[]]){const k=L.findIndex(e=>e.id===id);if(k>=0)return{l,L,e:L[k],k,x:L===l.xs}}}return null}
 
