@@ -1,5 +1,6 @@
 /* App Inspirar: telas, navegação, conta, gravações, apostila e painel do professor. */
-const sb=supabase.createClient('https://kasjjuaznbmhalddcndd.supabase.co','sb_publishable_QFSWzkq-VUjVBMtAJEyODw_AuEBGh5K');
+/* Os exercícios são sempre conferidos com o servidor: sem isso, o navegador guardava a versão antiga por até 1 hora. */
+const sb=supabase.createClient('https://kasjjuaznbmhalddcndd.supabase.co','sb_publishable_QFSWzkq-VUjVBMtAJEyODw_AuEBGh5K',{global:{fetch:(u,o)=>fetch(u,/\/object\/.*\.json/.test(String(u&&u.url||u))?{...o,cache:'no-cache'}:o)}});
 const PREVIEW=window.PREVIEW||null;
 /* Módulos. O professor marca o módulo de cada aluno no painel (tabela student_modules); sem marcação, A1.
    LIVRE=true: todo aluno abre todos os módulos e escolhe o nível. LIVRE=false: abre o módulo marcado e os anteriores. */
