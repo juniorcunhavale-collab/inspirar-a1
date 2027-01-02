@@ -64,7 +64,10 @@ function nav(cur){const n=$('#nav'),T=teacher()?PTAB:soLivro()?{inicio:TAB.inici
 function go(r,rep){if(location.hash.slice(1)===r)return route();if(rep)history.replaceState(null,'','#'+r),route();else location.hash=r}
 addEventListener('hashchange',()=>{if(user&&!recovering)route()});
 async function route(){
- stopRec();quiet();scrollTo(0,0);const r=decodeURIComponent(location.hash.slice(1)),[a,...x]=r.split('-'),p=x.join('-');
+ stopRec();const r=decodeURIComponent(location.hash.slice(1)),[a,...x]=r.split('-'),p=x.join('-');
+ /* se a próxima página tem o mesmo áudio, ele não para */
+ const k=KEEP||LIVE.find(y=>y._id&&y._pl&&!y.ended&&a==='livro'&&EX&&(META().aud[+p]||[]).some(z=>z[0]===y._id));KEEP=null;if(k){if(a==='livro'&&EX&&(META().aud[+p]||[]).some(z=>z[0]===k._id)){LIVE=LIVE.filter(y=>y!==k);KEEP=k}else k.pause()}
+ quiet();scrollTo(0,0);
  if(a==='conta')return accountView();if(a==='ajuda')return helpView();
  if(teacher()){if(r==='p-alunos')return pStudents();if(r.startsWith('p-aluno_'))return pStudent(r.slice(8));if(r.startsWith('p-rel_')){const q=r.slice(6),k=q.lastIndexOf('_');return pReport(q.slice(0,k),q.slice(k+1))}if(r==='p-turmas')return pTurmas();if(r.startsWith('p-turma_'))return pTurma(r.slice(8));if(r==='p-conteudo')return pContent();if(a==='livro')return bookView(+p||1);return pRecs()}
  if(a==='nivel')return levelView();if(a==='apostila')return bookHome();if(a==='livro')return bookView(+p||1);if(soLivro()&&['gravar','exercicios','licao','palavras','ex'].includes(a))return emBreve(a);if(a==='gravar')return MODS[MOD].sa?emBreve(a):recView(p);
@@ -272,7 +275,7 @@ async function bookView(p){
   else{const g=await d.getPage(p+o),b=g.getViewport({scale:1}),dp=Math.min(devicePixelRatio||1,2.5),v=g.getViewport({scale:w/b.width*zoom*dp}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;c.style.width=v.width/dp+'px';const x=c.getContext('2d');await g.render({canvasContext:x,viewport:v}).promise;
    x.save();x.globalAlpha=.055;x.fillStyle='#555';x.font=Math.round(c.width/34)+'px sans-serif';x.textAlign='center';x.rotate(-Math.PI/6);const st=c.width/3;for(let y=-c.height;y<c.height*1.6;y+=st*1.5)for(let z=-c.width;z<c.width*1.6;z+=st*2.6)x.fillText(wm,z+((Math.round(y/st))%2?st:0),y);x.restore();cv.innerHTML='';cv.appendChild(c);if(p<max)d.getPage(p+o+1).then(g=>g.getOperatorList()).catch(()=>{})}
  }catch(e){msg('Não consegui mostrar esta página. Tente de novo.','err')}busy=false};
- $('#au').innerHTML=(META().aud[p]||[]).map(a=>audBar(a).replace('class="aud"','class="aud" style="position:static;margin:12px 0 0"')).join('');wireAud($('#au'));
+ $('#au').innerHTML=(META().aud[p]||[]).map(a=>audBar(a).replace('class="aud"','class="aud" style="position:static;margin:12px 0 0"')+(a[4]?`<button class="yel full vira" style="margin-top:10px" hidden>O áudio continua na página ${p+1}${ic('next')}</button>`:'')+(a[3]?`<p class="mut sm" style="margin-top:6px">Este áudio começa na página ${p-1}. Aqui ele toca a partir desta página.</p>`:'')).join('');wireAud($('#au'));document.querySelectorAll('#au .vira').forEach(b=>b.onclick=()=>go('livro-'+(p+1),1));
  const to=n=>{if(n>=1&&n<=max)go('livro-'+n,1)};$('#pv').onclick=()=>to(p-1);$('#nx').onclick=()=>to(p+1);$('#pv').disabled=p<=1;$('#nx').disabled=p>=max;
  const gp=()=>{const n=parseInt($('#pg').value,10);if(!n||n<1||n>max)return msg('Digite um número de 1 a '+max+'.','err');to(n)};$('#gp').onclick=gp;$('#pg').onkeydown=e=>{if(e.key==='Enter')gp()};
  $('#zi').onclick=()=>{zoom=Math.min(3,zoom+.35);draw()};$('#zo').onclick=()=>{zoom=Math.max(1,zoom-.35);draw()};

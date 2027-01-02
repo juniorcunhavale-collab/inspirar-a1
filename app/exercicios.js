@@ -34,14 +34,15 @@ let sndTok=null;const BL={},BP={},MUTE='data:audio/wav;base64,UklGRiQAAABXQVZFZm
 function getAud(u){return BP[u]||(BP[u]=fetch(u).then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>BL[u]=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}))).catch(e=>{delete BP[u];throw e}))}
 const preAud=ids=>[...new Set(ids)].forEach(i=>getAud(audURL(i)).catch(()=>{}));
 const mmss=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
-function audBar(a,t){return `<div class="aud" data-aud="${esc(a[0])}"><button class="pl" aria-label="Ouvir">${ic('play')}</button><div><b>Áudio ${esc(a[1])}</b><span class="mut sm tm"></span><input type="range" min="0" max="1000" value="0" aria-label="Posição do áudio"></div><button class="bk5" aria-label="Voltar 5 segundos">− 5 s</button></div>`}
+function audBar(a,t){return `<div class="aud" data-aud="${esc(a[0])}"${a[3]?` data-st="${a[3]}"`:''}${a[4]?` data-en="${a[4]}"`:''}><button class="pl" aria-label="Ouvir">${ic('play')}</button><div><b>Áudio ${esc(a[1])}</b><span class="mut sm tm"></span><input type="range" min="0" max="1000" value="0" aria-label="Posição do áudio"></div><button class="bk5" aria-label="Voltar 5 segundos">− 5 s</button></div>`}
 function wireAud(root){root.querySelectorAll('[data-aud]').forEach(d=>{
- const a=new Audio(),p=d.querySelector('.pl'),r=d.querySelector('input'),t=d.querySelector('.tm');u0=audURL(d.dataset.aud);a.preload='none';a.src=BL[u0]||u0;LIVE.push(a);if(!BL[u0])getAud(u0).then(b=>{if(a.paused&&!a.currentTime)a.src=b}).catch(()=>{});
- const u=()=>{t.textContent=a.duration?'  '+mmss(a.currentTime)+' de '+mmss(a.duration):'';if(a.duration)r.value=a.currentTime/a.duration*1000};
+ /* o mesmo áudio segue tocando quando o aluno vira a página */
+ const id=d.dataset.aud,K=KEEP&&KEEP._id===id?KEEP:null,a=K||new Audio(),p=d.querySelector('.pl'),r=d.querySelector('input'),t=d.querySelector('.tm'),U=audURL(id),en=+d.dataset.en||0;let st=K?0:+d.dataset.st||0;LIVE.push(a);if(K)KEEP=null;else{a._id=id;a.preload='none';a.src=BL[U]||U}if(!K&&!BL[U])getAud(U).then(b=>{if(a.paused&&!a.currentTime)a.src=b}).catch(()=>{});
+ const u=()=>{t.textContent=a.duration?'  '+mmss(a.currentTime)+' de '+mmss(a.duration):'';if(a.duration)r.value=a.currentTime/a.duration*1000;const q=d.nextElementSibling;if(en&&q&&q.matches('.vira'))q.hidden=a.currentTime<en-1};
  p.onclick=()=>{if(a.paused){sndStop();LIVE.forEach(x=>x!==a&&x.pause());a.play().catch(()=>{t.textContent='  Sem conexão com o áudio.'})}else a.pause()};
- a.onplay=()=>{p.innerHTML=ic('pause');p.setAttribute('aria-label','Pausar')};a.onpause=()=>{p.innerHTML=ic('play');p.setAttribute('aria-label','Ouvir')};a.ontimeupdate=a.onloadedmetadata=u;
- r.oninput=()=>{if(a.duration)a.currentTime=r.value/1000*a.duration};d.querySelector('.bk5').onclick=()=>{a.currentTime=Math.max(0,a.currentTime-5)}})}
-let LIVE=[];
+ a.onplay=()=>{p.innerHTML=ic('pause');p.setAttribute('aria-label','Pausar')};a.onpause=()=>{p.innerHTML=ic('play');p.setAttribute('aria-label','Ouvir')};a.ontimeupdate=u;a.onloadedmetadata=()=>{if(st){a.currentTime=st;st=0}u()};a.onplaying=()=>{a._pl=1};if(K){if(a.paused&&en&&a.currentTime>=en)a.currentTime=0;u();if(!a.paused)a.onplay()}
+ r.oninput=()=>{st=0;if(a.duration)a.currentTime=r.value/1000*a.duration};d.querySelector('.bk5').onclick=()=>{a.currentTime=Math.max(0,a.currentTime-5)}})}
+let LIVE=[],KEEP=null;
 function quiet(){LIVE.forEach(a=>{a.pause()});LIVE=[];sndStop()}
 
 /* ---------- Conferência das respostas escritas ----------
